@@ -8,7 +8,7 @@
 
 **How we work:** Claude writes the code and explains the commercetools concept behind each step; you review and test. Claude ticks the boxes and adds to the progress log.
 
-> **Current focus:** You: the commercetools trial (sorting out which email to use) and a Google Cloud account. Claude: the Day 1 skeleton is live at https://shoplite-five.vercel.app; next is connecting to commercetools once credentials exist.
+> **Current focus:** You: the commercetools trial (sorting out which email to use). Claude: the Day 1 skeleton is live at https://shoplite-five.vercel.app; next is connecting to commercetools once credentials exist.
 
 ---
 
@@ -27,7 +27,7 @@ One Next.js app in TypeScript. Its server side is the BFF, so commercetools cred
 | Search | commercetools Product Search API | Built-in search, facets and filters; no extra search service |
 | Payment | Mock payment service writing to the Payments API | Teaches the Payment model without a payment provider account (Stripe test mode is a stretch goal) |
 | API Extension host | A Route Handler in the same app, on the ⚙️ Vercel prod URL (no ngrok) | commercetools needs a public HTTPS URL |
-| Event queue | Google Cloud Pub/Sub (free tier), pushing to a Route Handler | Receives the OrderCreated message |
+| Order events | ⚙️ commercetools **Messages API**, read on a password-protected admin page (`/admin/events`) | Shows every `OrderCreated` event with no cloud account or queue. A Pub/Sub Subscription is a stretch goal |
 | Hosting | Vercel (free Hobby plan) | One-command deploys of a Next.js app |
 | Admin | commercetools Merchant Center | Manage products, prices, discounts, orders |
 | API testing | Postman or Bruno | Try calls before we code them |
@@ -47,9 +47,9 @@ shoplite/
 │  ├─ checkout/page.tsx              address, shipping, payment
 │  ├─ order/[id]/page.tsx            order confirmation
 │  ├─ login/ register/ account/      customer pages (account/orders inside)
+│  ├─ admin/events/page.tsx          ⚙️ OrderCreated events from the Messages API (password-protected)
 │  └─ api/
-│     ├─ extensions/cart-check/route.ts   API Extension endpoint
-│     └─ events/route.ts                  Pub/Sub push endpoint
+│     └─ extensions/cart-check/route.ts   API Extension endpoint
 ├─ lib/
 │  ├─ ct/
 │  │  ├─ client.ts     SDK client (server only)
@@ -57,13 +57,13 @@ shoplite/
 │  │  ├─ cart.ts       create, add/remove, discount code
 │  │  ├─ customer.ts   sign up, sign in
 │  │  ├─ checkout.ts   address, shipping, payment, order
+│  │  ├─ messages.ts   ⚙️ OrderCreated messages
 │  │  └─ money.ts      centAmount formatting
 │  └─ session.ts       iron-session cookie helpers
 ├─ components/         ProductCard, Filters, CartLine, …
 ├─ scripts/
-│  ├─ enable-search.ts
+│  ├─ setup-project.ts      ⚙️ turn on Product Search + Messages
 │  ├─ register-extension.ts
-│  ├─ register-subscription.ts
 │  └─ delete-extension.ts   ⚙️
 ├─ docs/               ⚙️ the source PDF
 ├─ plan.md
@@ -78,19 +78,20 @@ shoplite/
 | # | Decision | Why |
 |---|----------|-----|
 | 1 | ⚙️ **ShopLite is a home goods store, not clothing** (decided 2026-12-07). It uses the B2C Lifestyle & Home sample data as it is. The nav uses the sample data's top-level categories (e.g. furniture, kitchen, decor) instead of Women/Men. The "size" filter becomes whatever variant attributes the products really have (e.g. color/finish/material). The done-checklist search term becomes a home item (e.g. "chair"). | Importing a clothing catalog would cost ~2–3 h and teach nothing new (the Import API is a stretch goal). The commercetools concepts are the same either way. |
-| 2 | ⚙️ **Deploy to Vercel on Day 1** and keep production deploys going after that. The API Extension and Pub/Sub push point at the **production** URL. **No ngrok** (it's blocked on this Mac and not needed); to test those endpoints, push and let Vercel deploy (~30 s). | Takes the risk out of Day 3. Vercel preview URLs are behind deployment protection by default, so commercetools can't call them. |
+| 2 | ⚙️ **Deploy to Vercel on Day 1** and keep production deploys going after that. The API Extension points at the **production** URL. **No ngrok** (it's blocked on this Mac and not needed); to test the extension, push and let Vercel deploy (~30 s). | Takes the risk out of Day 3. Vercel preview URLs are behind deployment protection by default, so commercetools can't call them. |
 | 3 | ⚙️ **Create the app in this folder** (`pnpm create next-app .`), with the PDF moved to `docs/`. | Avoids a nested `shoplite/shoplite`. |
-| 4 | ⚙️ **Add the `view_messages` scope** to the `storefront-bff` client. | The Messages API fallback for order events then works without the admin client. |
+| 4 | ⚙️ **Add the `view_messages` scope** to the `storefront-bff` client. | The app reads order events from the Messages API (decision #10) without the admin client. |
 | 5 | ⚙️ **Day 0 data check:** the chosen country/currency must have prices, a shipping zone and a tax rate. | Otherwise prices are missing and `matchingCart()` returns no shipping methods. |
 | 6 | ⚙️ **Cookies are written only in Server Actions / Route Handlers.** | Next.js App Router rule: Server Components can't set cookies. |
-| 7 | ⚙️ **The Pub/Sub push URL carries a secret token** (`EVENTS_TOKEN`), and the handler base64-decodes `message.data`. | Stops anyone else from posting fake events. |
+| 7 | ⚙️ **`/admin/events` is protected by `ADMIN_TOKEN`** (replaces the Pub/Sub `EVENTS_TOKEN`) and shows only order number, total and time. | A message holds the whole order (email, addresses), and the site is public. |
 | 8 | ⚙️ **The API Extension handler stays tiny** (no dependencies). There's a `scripts/delete-extension.ts` for debugging. | commercetools gives the extension about 2 s, and Vercel cold starts eat into that. If it fails, every cart call fails. |
 | 9 | ⚙️ **Light tests with Vitest:** `money.ts` and the cart-check handler. | Cheap safety net on the two pieces of pure logic. |
+| 10 | ⚙️ **Order events use the Messages API, not a Subscription + Google Cloud Pub/Sub** (decided 2026-12-07). commercetools records every `OrderCreated` message; `/admin/events` reads them with `messages().get()`. **Messages must be turned on in the project first** (`changeMessagesConfiguration`). | No Google Cloud account or card needed. Subscriptions only send to managed queues (Pub/Sub, SQS, SNS, EventBridge, Azure Service Bus/Event Grid, Confluent Cloud), not Redis, self-hosted Kafka or plain webhooks, and a queue would add about an hour of cloud setup. The PDF accepts this as the event check. Pub/Sub moves to the stretch goals. |
 
 **Project settings (fill in on Day 0):**
 - Region: `us-central1.gcp` (GCP, Americas; Vercel functions stay on the default `iad1`)  · Project key: `__________`
 - Locale: `__________`  · Country: `__________`  · Currency: `__________`
-- Vercel prod URL: **https://shoplite-five.vercel.app**  · GCP project: `__________`
+- Vercel prod URL: **https://shoplite-five.vercel.app**
 - Done-checklist search term: `__________`  · Facet attributes: `__________`
 
 ---
@@ -121,9 +122,10 @@ You do steps 1–3 and 6–8 yourself. Claude can do steps 4–5 with scripts on
 - [ ] **Settings → Project settings**: a **Zone** includes your country, and **Shipping methods** and **Tax categories** cover it.
 - *Why it matters:* without this, products show no price and checkout finds no shipping methods.
 
-### 5. Turn on Product Search (~2 min, or Claude scripts it)
-- [ ] If **Settings → Project settings → Storefront search** exists, switch it on.
-- [ ] Otherwise, Claude runs `scripts/enable-search.ts` on Day 1 with the admin client: `{"action":"changeProductSearchIndexingEnabled","enabled":true,"mode":"ProductsSearch"}`.
+### 5. Turn on Product Search and Messages (~2 min, Claude scripts it)
+Both are **off** in a new project. Claude runs `scripts/setup-project.ts` (admin client) as soon as `.env.local` has credentials:
+- [ ] Product Search: `{"action":"changeProductSearchIndexingEnabled","enabled":true,"mode":"ProductsSearch"}` (or **Settings → Project settings → Storefront search**, if your Merchant Center shows it).
+- [ ] ⚙️ Messages: `{"action":"changeMessagesConfiguration","messagesConfiguration":{"enabled":true,"deleteDaysAfterCreation":15}}`. *Why early:* commercetools only records messages **after** this is on, so orders placed before it would never show on `/admin/events`.
 
 ### 6. Create the two API clients (~10 min)
 Go to **Settings → Developer settings → Create new API client**.
@@ -154,18 +156,18 @@ Go to **Settings → Developer settings → Create new API client**.
 ### 8. Create the accounts (~10 min)
 - [x] **GitHub**: `Salik-07`
 - [x] **Vercel**: signed up with email; the GitHub app has access to `shoplite` (Hobby plan)
-- [ ] **Google Cloud**: create the account now, because the credit-card check can take a while. Pub/Sub isn't needed until Day 3. Even the free tier asks for a billing account.
+- [-] **Google Cloud**: not needed. Order events use the Messages API (decision #10).
 
 ### 9. `.env.local` (Day 1, with Claude)
 - [~] Claude created `.env.local` (from `.env.example`, permissions 600). **You:** paste the `CTP_*` and `CTP_ADMIN_*` values from the downloaded files.
-- [x] Random `SESSION_SECRET`, `EXTENSION_SECRET` and `EVENTS_TOKEN` generated on your machine (never printed).
+- [x] Random `SESSION_SECRET`, `EXTENSION_SECRET` and ⚙️ `ADMIN_TOKEN` generated on your machine (never printed).
 - Never put a `NEXT_PUBLIC_` prefix on these, or they'd be sent to the browser.
   ```
   CTP_PROJECT_KEY=  CTP_REGION=  CTP_CLIENT_ID=  CTP_CLIENT_SECRET=  CTP_SCOPES=
   CTP_LOCALE=  CTP_COUNTRY=  CTP_CURRENCY=
   SESSION_SECRET=   (32+ chars)
   EXTENSION_SECRET=
-  EVENTS_TOKEN=     ⚙️
+  ADMIN_TOKEN=      ⚙️ (password for /admin/events)
   CTP_ADMIN_CLIENT_ID=  CTP_ADMIN_CLIENT_SECRET=   (scripts only)
   ```
 
@@ -230,7 +232,7 @@ Your region, project key, the language/country/currency you picked, and confirma
 
 ## Day 3 — Checkout, orders & integrations
 
-**By the end of Day 3:** a shopper can place a paid order, an API Extension enforces a business rule, a Subscription reacts to each new order, and the app is live on Vercel.
+**By the end of Day 3:** a shopper can place a paid order, an API Extension enforces a business rule, every new order shows up as an `OrderCreated` event (⚙️ Messages API), and the app is live on Vercel.
 
 ### Morning: checkout & orders (~3.5 h)
 - [ ] `/checkout` step 1: address form (Zod) → `setShippingAddress` + `setBillingAddress`.
@@ -240,18 +242,17 @@ Your region, project key, the language/country/currency you picked, and confirma
 - [ ] `/order/[id]`: confirmation page (order number, items, total).
 - [ ] `/account/orders`: the customer's orders, newest first (`where: customerId="..."`).
 
-### Afternoon: API Extension, Subscription, admin (~4 h)
+### Afternoon: API Extension, order events, admin (~3.5 h)
 - [ ] **API Extension:** `app/api/extensions/cart-check/route.ts`. Check the `Authorization` header against `EXTENSION_SECRET`; return `400` with `InvalidInput` if any quantity is over 10, else `200 {"actions":[]}`. ⚙️ Unit test.
 - [ ] `scripts/register-extension.ts` (admin-setup client), ⚙️ pointing at the **Vercel prod URL**; plus ⚙️ `scripts/delete-extension.ts`.
 - [ ] The cart UI shows the extension's error when adding an 11th item.
-- [ ] **Subscription:** GCP Pub/Sub topic `ct-orders`; give commercetools' publishing service account the Pub/Sub Publisher role.
-- [ ] `scripts/register-subscription.ts` for `OrderCreated`.
-- [ ] Push subscription → `app/api/events/route.ts` (⚙️ `?token=EVENTS_TOKEN`, base64-decode `message.data`), which logs the order or sends a test email.
-- [ ] *Fallback if GCP takes too long:* an admin page that polls `messages().get()` for `type="OrderCreated"`.
+- [ ] ⚙️ **Order events (Messages API):** `lib/ct/messages.ts` queries `messages().get()` with `where: type="OrderCreated"`, newest first (`sort: createdAt desc`).
+- [ ] ⚙️ `/admin/events`: lists the latest `OrderCreated` events (order number, total, time, link to the order), protected by `ADMIN_TOKEN`. Shows no customer data.
+- [ ] ⚙️ Check: place an order, then see its event on `/admin/events` within a few seconds.
 - [ ] **Merchant Center as admin:** set the order to Confirmed and the shipment to Shipped; change a price; set one variant's stock to 0; check that the storefront shows all of it.
-- [ ] ⚙️ Final deploy: Vercel env vars all set, Extension and Pub/Sub push point at the prod URL.
+- [ ] ⚙️ Final deploy: Vercel env vars all set, the Extension points at the prod URL.
 
-**Concepts:** shipping & tax calculation, the Payment model, cart → order, order & shipment states, API Extensions vs Subscriptions, Merchant Center operations.
+**Concepts:** shipping & tax calculation, the Payment model, cart → order, order & shipment states, API Extensions (synchronous, inside the request) vs Messages/Subscriptions (asynchronous, after the change), Merchant Center operations.
 
 ---
 
@@ -265,7 +266,7 @@ Run end to end on the **Vercel URL**:
 - [ ] Sign in and see the same cart, now owned by the customer.
 - [ ] Check out: address, shipping, mock payment, order placed.
 - [ ] See the order in My orders and in the Merchant Center.
-- [ ] See the OrderCreated event logged by `/api/events` (or on the Messages page).
+- [ ] See the OrderCreated event on ⚙️ `/admin/events` (Messages API).
 - [ ] Mark the order Shipped in the MC and see the new state in My orders.
 
 ## Stretch goals
@@ -276,6 +277,7 @@ Run end to end on the **Vercel URL**:
 - [ ] Customer-scoped tokens and the `/me` endpoints instead of a server session.
 - [ ] A second country/currency with Stores and Channels.
 - [ ] Load your own products with the Import API.
+- [ ] ⚙️ Push order events instead of reading them: a **Subscription** for `OrderCreated` → Google Cloud Pub/Sub (or AWS SNS / Azure Event Grid) → push to an `/api/events` Route Handler (needs a cloud account with billing).
 
 ---
 
@@ -291,6 +293,7 @@ Run end to end on the **Vercel URL**:
 | New product not in search yet | Indexing delay; Product Projections shows it right away. |
 | Every cart call fails | The API Extension is down or slow: keep it fast, or delete it while debugging. |
 | API fails after day 60 | The trial ended: keep the code in Git and start a new trial project. |
+| ⚙️ `/admin/events` is empty after an order | Messages are off: run `scripts/setup-project.ts`. Only orders placed **after** turning them on are recorded. |
 
 Keep the client secret on the server; use the admin-setup client only in scripts.
 
@@ -305,3 +308,4 @@ Keep the client secret on the server; use the admin-setup client only in scripts
 | 2026-12-07 | Installed pnpm 12.26.0 in `~/.local/bin`; ngrok blocked by the Mac's security software, so we skip it | Day 0 step 7 done; the Extension and Pub/Sub use the Vercel URL only |
 | 2026-12-07 | Day 1 skeleton: Next.js 16.5 app, shadcn/ui, libraries, `lib/env.ts`, `lib/ct/client.ts`, `lib/ct/money.ts` + tests, `lib/session.ts`, layout, `.env.local` with generated secrets, `CLAUDE.md`, `git init` | typecheck, lint, 6/6 tests and the production build all pass. Waiting on: a Git identity for the first commit, commercetools credentials, GitHub/Vercel accounts |
 | 2026-12-07 | First commit `d72f3d2` pushed to GitHub (public repo Salik-07/shoplite); Vercel connected; skeleton deployed to https://shoplite-five.vercel.app | Auto-deploy on push to `main`. Next: commercetools credentials, then categories and the shop page |
+| 2026-12-07 | Switched order events from Subscription + Google Cloud Pub/Sub to the **Messages API** (decision #10); `EVENTS_TOKEN` renamed to `ADMIN_TOKEN` | No Google Cloud account needed. Messages must be turned on in the project (Day 0 step 5) |

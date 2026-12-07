@@ -17,11 +17,11 @@ pnpm lint         # eslint
 pnpm test         # vitest run
 ```
 
-pnpm lives in `~/.local/bin` (installed via corepack). Homebrew isn't usable by this user. We don't use ngrok (it's blocked on this Mac): the API Extension and Pub/Sub endpoints are tested on the Vercel prod URL.
+pnpm lives in `~/.local/bin` (installed via corepack). Homebrew isn't usable by this user. We don't use ngrok (it's blocked on this Mac): the API Extension is tested on the Vercel prod URL. Order events come from the Messages API (no Subscription or Google Cloud).
 
 ## Layout
 
-- `app/`: pages, Server Actions, Route Handlers (`app/api/extensions/cart-check`, `app/api/events`)
+- `app/`: pages, Server Actions, Route Handlers (`app/api/extensions/cart-check`), the admin events page (`app/admin/events`, Messages API)
 - `lib/ct/`: **all** commercetools calls (`client.ts` = the one SDK client; `money.ts` = centAmount formatting)
 - `lib/env.ts`: zod-validated server env (lazy, so builds work without credentials)
 - `lib/session.ts`: iron-session cookie (cartId, customerId only)

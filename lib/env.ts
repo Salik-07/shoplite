@@ -19,7 +19,7 @@ const schema = z.object({
   CTP_CURRENCY: z.string().length(3), // e.g. USD
   SESSION_SECRET: z.string().min(32),
   EXTENSION_SECRET: z.string().min(16),
-  EVENTS_TOKEN: z.string().min(16),
+  ADMIN_TOKEN: z.string().min(16), // password for /admin/events
 });
 
 export type Env = z.infer<typeof schema>;
