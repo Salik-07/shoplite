@@ -17,7 +17,7 @@ pnpm lint         # eslint
 pnpm test         # vitest run
 ```
 
-pnpm lives in `~/.local/bin` (installed via corepack). Homebrew isn't usable by this user, and ngrok is blocked on this Mac: don't try to install it.
+pnpm lives in `~/.local/bin` (installed via corepack). Homebrew isn't usable by this user. We don't use ngrok (it's blocked on this Mac): the API Extension and Pub/Sub endpoints are tested on the Vercel prod URL.
 
 ## Layout
 

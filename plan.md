@@ -26,7 +26,7 @@ One Next.js app in TypeScript. Its server side is the BFF, so commercetools cred
 | Validation | Zod | Checks form input (address, sign-up) before calling the API |
 | Search | commercetools Product Search API | Built-in search, facets and filters; no extra search service |
 | Payment | Mock payment service writing to the Payments API | Teaches the Payment model without a payment provider account (Stripe test mode is a stretch goal) |
-| API Extension host | A Route Handler in the same app, on the ⚙️ Vercel prod URL (ngrok only for local debugging) | commercetools needs a public HTTPS URL |
+| API Extension host | A Route Handler in the same app, on the ⚙️ Vercel prod URL (no ngrok) | commercetools needs a public HTTPS URL |
 | Event queue | Google Cloud Pub/Sub (free tier), pushing to a Route Handler | Receives the OrderCreated message |
 | Hosting | Vercel (free Hobby plan) | One-command deploys of a Next.js app |
 | Admin | commercetools Merchant Center | Manage products, prices, discounts, orders |
@@ -78,7 +78,7 @@ shoplite/
 | # | Decision | Why |
 |---|----------|-----|
 | 1 | ⚙️ **ShopLite is a home goods store, not clothing** (decided 2026-12-07). It uses the B2C Lifestyle & Home sample data as it is. The nav uses the sample data's top-level categories (e.g. furniture, kitchen, decor) instead of Women/Men. The "size" filter becomes whatever variant attributes the products really have (e.g. color/finish/material). The done-checklist search term becomes a home item (e.g. "chair"). | Importing a clothing catalog would cost ~2–3 h and teach nothing new (the Import API is a stretch goal). The commercetools concepts are the same either way. |
-| 2 | ⚙️ **Deploy to Vercel on Day 1** and keep production deploys going after that. The API Extension and Pub/Sub push point at the **production** URL; ngrok is only for local debugging. | Takes the risk out of Day 3. Vercel preview URLs are behind deployment protection by default, so commercetools can't call them. |
+| 2 | ⚙️ **Deploy to Vercel on Day 1** and keep production deploys going after that. The API Extension and Pub/Sub push point at the **production** URL. **No ngrok** (it's blocked on this Mac and not needed); to test those endpoints, push and let Vercel deploy (~30 s). | Takes the risk out of Day 3. Vercel preview URLs are behind deployment protection by default, so commercetools can't call them. |
 | 3 | ⚙️ **Create the app in this folder** (`pnpm create next-app .`), with the PDF moved to `docs/`. | Avoids a nested `shoplite/shoplite`. |
 | 4 | ⚙️ **Add the `view_messages` scope** to the `storefront-bff` client. | The Messages API fallback for order events then works without the admin client. |
 | 5 | ⚙️ **Day 0 data check:** the chosen country/currency must have prices, a shipping zone and a tax rate. | Otherwise prices are missing and `matchingCart()` returns no shipping methods. |
@@ -149,7 +149,6 @@ Go to **Settings → Developer settings → Create new API client**.
 - [x] Git: installed
 - [x] Homebrew: installed
 - [x] pnpm: v12.26.0, installed with `corepack enable pnpm --install-directory ~/.local/bin` (Homebrew belongs to another account, so `brew install` isn't available to this user)
-- [-] ngrok: **blocked on this Mac**. The download was valid (signed by ngrok, Inc.), but the process was killed (SIGKILL) during install, most likely by company security policy. **Not needed:** with deploy-early (decision #2), the Vercel prod URL is our public HTTPS endpoint. If we ever need a tunnel, ask IT first.
 - [ ] *(Optional)* Bruno or Postman, to try API calls by hand
 
 ### 8. Create the accounts (~10 min)
