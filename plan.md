@@ -8,7 +8,7 @@
 
 **How we work:** Claude writes the code and explains the commercetools concept behind each step; you review and test. Claude ticks the boxes and adds to the progress log.
 
-> **Current focus:** You: Day 0 accounts (commercetools trial: waiting on which email to use). Claude: the Day 1 skeleton is built; waiting on credentials, a Git identity and GitHub/Vercel.
+> **Current focus:** You: the commercetools trial (sorting out which email to use) and a Google Cloud account. Claude: the Day 1 skeleton is live at https://shoplite-five.vercel.app; next is connecting to commercetools once credentials exist.
 
 ---
 
@@ -90,7 +90,7 @@ shoplite/
 **Project settings (fill in on Day 0):**
 - Region: `us-central1.gcp` (GCP, Americas; Vercel functions stay on the default `iad1`)  · Project key: `__________`
 - Locale: `__________`  · Country: `__________`  · Currency: `__________`
-- Vercel prod URL: `__________`  · GCP project: `__________`
+- Vercel prod URL: **https://shoplite-five.vercel.app**  · GCP project: `__________`
 - Done-checklist search term: `__________`  · Facet attributes: `__________`
 
 ---
@@ -153,8 +153,8 @@ Go to **Settings → Developer settings → Create new API client**.
 - [ ] *(Optional)* Bruno or Postman, to try API calls by hand
 
 ### 8. Create the accounts (~10 min)
-- [ ] **GitHub**, if you don't have one already.
-- [ ] **Vercel**: sign up **with your GitHub account** (Hobby plan, free), so the Day 1 deploy is a few clicks.
+- [x] **GitHub**: `Salik-07`
+- [x] **Vercel**: signed up with email; the GitHub app has access to `shoplite` (Hobby plan)
 - [ ] **Google Cloud**: create the account now, because the credit-card check can take a while. Pub/Sub isn't needed until Day 3. Even the free tier asks for a billing account.
 
 ### 9. `.env.local` (Day 1, with Claude)
@@ -182,7 +182,7 @@ Your region, project key, the language/country/currency you picked, and confirma
 ### Morning: project setup (~3 h)
 - [x] ⚙️ Moved the PDF to `docs/`; created the app (Next.js **16.5**, React 19.3, Tailwind 4.3, Cache Components on); added shadcn/ui (Base UI flavour).
 - [x] Installed `@commercetools/platform-sdk` 9.9, `@commercetools/ts-client` 5.2, `iron-session` 9.1, `zod` 4.6, `server-only`, ⚙️ `vitest` 5.1.
-- [~] ⚙️ `git init` done (branch `main`, files staged). **Blocked:** the first commit needs a Git name/email; then push to GitHub, connect to Vercel, add the env vars, **deploy the skeleton**.
+- [x] ⚙️ `git init`, first commit `d72f3d2` on `main` (identity set for this repo only), remote `origin` = github.com/Salik-07/shoplite (public). ✅ Pushed to GitHub. ✅ Connected to Vercel (GitHub app limited to selected repos, now including `shoplite`), skeleton **deployed to production** (25 s build, auto-deploys on every push to `main`). Prod URL **https://shoplite-five.vercel.app** is public (HTTP 200, no login wall). The commercetools env vars get added once we have credentials (tracked in Day 0 step 9).
 - [x] ⚙️ `CLAUDE.md`: commands (dev/build/test/deploy), folder layout, and the project rules (all commercetools calls go in `lib/ct/`; no `NEXT_PUBLIC_` secrets; admin client only in `scripts/`; cookies only in Server Actions/Route Handlers; keep `plan.md` updated).
 - [~] `lib/ct/client.ts`: one server-only SDK client (client-credentials flow) built from the env vars, validated by `lib/env.ts` (zod). Written; **untested** until we have credentials.
 - [x] `lib/ct/money.ts`: format `centAmount` using `fractionDigits` (1999 → $19.99), with ⚙️ 6 unit tests (all passing).
@@ -305,3 +305,4 @@ Keep the client secret on the server; use the admin-setup client only in scripts
 | 2026-12-07 | Decided ShopLite is a home goods store (decision #1) | The exact facets and search term get picked on Day 1, after looking at the sample data |
 | 2026-12-07 | Installed pnpm 12.26.0 in `~/.local/bin`; ngrok blocked by the Mac's security software, so we skip it | Day 0 step 7 done; the Extension and Pub/Sub use the Vercel URL only |
 | 2026-12-07 | Day 1 skeleton: Next.js 16.5 app, shadcn/ui, libraries, `lib/env.ts`, `lib/ct/client.ts`, `lib/ct/money.ts` + tests, `lib/session.ts`, layout, `.env.local` with generated secrets, `CLAUDE.md`, `git init` | typecheck, lint, 6/6 tests and the production build all pass. Waiting on: a Git identity for the first commit, commercetools credentials, GitHub/Vercel accounts |
+| 2026-12-07 | First commit `d72f3d2` pushed to GitHub (public repo Salik-07/shoplite); Vercel connected; skeleton deployed to https://shoplite-five.vercel.app | Auto-deploy on push to `main`. Next: commercetools credentials, then categories and the shop page |
