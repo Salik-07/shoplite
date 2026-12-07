@@ -17,6 +17,9 @@ pnpm lint         # eslint
 pnpm test         # vitest run
 ```
 
+Visual guide: `docs/ShopLite-How-It-Works.pdf` is generated from `docs/guide/guide.html` (inline SVG diagrams). After changing the HTML, regenerate it with:
+`"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new --no-pdf-header-footer --virtual-time-budget=5000 --print-to-pdf="$PWD/docs/ShopLite-How-It-Works.pdf" "file://$PWD/docs/guide/guide.html"`
+
 pnpm lives in `~/.local/bin` (installed via corepack). Homebrew isn't usable by this user. We don't use ngrok (it's blocked on this Mac): the API Extension is tested on the Vercel prod URL. Order events come from the Messages API (no Subscription or Google Cloud).
 
 ## Layout

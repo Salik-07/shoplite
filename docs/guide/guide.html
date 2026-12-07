@@ -1,0 +1,1170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ShopLite: How It Works — A Visual Guide to the commercetools Build</title>
+<style>
+  @page { size: A4; margin: 16mm 16mm 18mm 16mm;
+    @bottom-right { content: counter(page); font: 9pt -apple-system, "Helvetica Neue", Arial, sans-serif; color: #71717a; }
+    @bottom-left { content: "ShopLite · How it works"; font: 9pt -apple-system, "Helvetica Neue", Arial, sans-serif; color: #a1a1aa; }
+  }
+  @page :first { @bottom-right { content: none; } @bottom-left { content: none; } }
+  :root {
+    --ink: #18181b; --muted: #52525b; --faint: #a1a1aa; --line: #e4e4e7;
+    --ct: #3b5bdb; --ct-bg: #eef2ff; --mc: #e8590c; --mc-bg: #fff4e6;
+    --ok: #2b8a3e; --ok-bg: #ebfbee; --err: #c92a2a; --err-bg: #fff5f5; --you: #2b8a3e;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { margin: 0; font: 10.2pt/1.5 -apple-system, "Helvetica Neue", Arial, sans-serif; color: var(--ink); }
+  h1, h2, h3 { font-family: Charter, "Iowan Old Style", Georgia, serif; font-weight: 600; letter-spacing: -0.01em; color: var(--ink); }
+  h2 { font-size: 21pt; margin: 0 0 4pt; line-height: 1.2; }
+  h3 { font-size: 13pt; margin: 16pt 0 4pt; break-after: avoid; }
+  p { margin: 0 0 7pt; }
+  .kicker { font-size: 8.5pt; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--ct); margin-bottom: 4pt; }
+  .lede { font-size: 11pt; color: var(--muted); margin-bottom: 12pt; }
+  section { break-before: page; }
+  section.cover { break-before: auto; }
+  code { font: 8.8pt "SF Mono", Menlo, monospace; background: #f4f4f5; padding: 0 3px; border-radius: 3px; }
+  .fig { margin: 10pt 0 12pt; break-inside: avoid; }
+  .fig svg { width: 100%; height: auto; display: block; }
+  .cap { font-size: 8.5pt; color: var(--muted); margin-top: 4pt; }
+  .cap b { color: var(--ink); }
+  table { width: 100%; border-collapse: collapse; font-size: 9pt; margin: 6pt 0 10pt; break-inside: avoid; }
+  th { text-align: left; font-weight: 600; color: var(--muted); border-bottom: 1.5px solid var(--ink); padding: 4pt 6pt; }
+  td { border-bottom: 1px solid var(--line); padding: 4pt 6pt; vertical-align: top; }
+  td:first-child { font-weight: 600; }
+  .grid2 > *, .grid3 > * { min-width: 0; }
+  .blocks h3 { margin: 9pt 0 4pt; }
+  .blocks .grid3 { gap: 6pt; }
+  .blocks .card { padding: 6pt 8pt; }
+  .blocks .card h4 { font-size: 9.6pt; }
+  .blocks .card p { font-size: 8.3pt; line-height: 1.4; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10pt; }
+  .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8pt; }
+  .card { border: 1px solid var(--line); border-radius: 8px; padding: 8pt 10pt; break-inside: avoid; }
+  .card h4 { margin: 0 0 3pt; font-size: 10pt; }
+  .card p { font-size: 8.8pt; color: var(--muted); margin: 0 0 3pt; }
+  .card .api { font: 8pt "SF Mono", Menlo, monospace; color: var(--ct); }
+  .card.ct { border-color: #c5d0fa; background: #f8faff; }
+  .tag { display: inline-block; font-size: 7.5pt; font-weight: 600; padding: 1px 6px; border-radius: 10px; margin-left: 4px; vertical-align: 1px; }
+  .tag.d1 { background: #e7f5ff; color: #1864ab; } .tag.d2 { background: #f3f0ff; color: #5f3dc4; } .tag.d3 { background: #fff4e6; color: #d9480f; }
+  .tag.skip { background: #f1f3f5; color: #495057; }
+  .callout { border-left: 3px solid var(--ct); background: #f8faff; padding: 7pt 10pt; margin: 8pt 0 10pt; font-size: 9.2pt; break-inside: avoid; }
+  .callout.warn { border-color: var(--mc); background: #fff9f2; }
+  .callout b:first-child { display: block; margin-bottom: 2pt; }
+  ol.steps, ul.tight { margin: 4pt 0 8pt; padding-left: 16pt; } ol.steps li, ul.tight li { margin-bottom: 3pt; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6pt 14pt; font-size: 8.5pt; color: var(--muted); margin: 6pt 0; }
+  .legend span::before { content: ""; display: inline-block; width: 12px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; border: 1.5px solid var(--b); background: var(--f); }
+  /* cover */
+  .cover { height: 255mm; display: flex; flex-direction: column; justify-content: space-between; }
+  .cover h1 { font-size: 38pt; line-height: 1.05; margin: 30mm 0 8pt; }
+  .cover .sub { font-size: 14pt; color: var(--muted); max-width: 140mm; }
+  .cover .meta { font-size: 9.5pt; color: var(--muted); border-top: 1px solid var(--line); padding-top: 8pt; display: flex; justify-content: space-between; }
+  .toc { columns: 2; column-gap: 14pt; font-size: 9.5pt; margin-top: 8pt; }
+  .toc div { break-inside: avoid; padding: 3pt 0; border-bottom: 1px dotted var(--line); }
+  .toc b { color: var(--ct); margin-right: 6px; font-variant-numeric: tabular-nums; }
+  /* swimlane */
+  .lanes { display: grid; grid-template-columns: 22px repeat(4, 1fr); font-size: 8.3pt; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; break-inside: avoid; }
+  .lanes .h { font-weight: 600; padding: 5pt 6pt; border-bottom: 1.5px solid var(--ink); background: #fafafa; }
+  .lanes .n { font-weight: 700; color: var(--ct); padding: 5pt 0 5pt 6pt; border-bottom: 1px solid var(--line); }
+  .lanes .c { padding: 5pt 6pt; border-bottom: 1px solid var(--line); border-left: 1px solid var(--line); }
+  .lanes .c.on { background: #f8faff; }
+  .lanes .c.on.mc { background: #fff9f2; }
+  .lanes .c.on.sh { background: #f6fbf7; }
+  .lanes .c.on.app { background: #fafafa; }
+  /* timeline */
+  .tl { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8pt; }
+  .tl .day { border: 1px solid var(--line); border-radius: 8px; padding: 8pt; font-size: 8.6pt; break-inside: avoid; }
+  .tl .day h4 { margin: 0 0 4pt; font-size: 10pt; }
+  .tl ul { margin: 0; padding-left: 12pt; } .tl li { margin-bottom: 2pt; }
+  .st { font-weight: 600; font-size: 7.5pt; padding: 1px 6px; border-radius: 10px; display: inline-block; margin-bottom: 4pt; }
+  .st.done { background: var(--ok-bg); color: var(--ok); } .st.part { background: #fff9db; color: #e67700; } .st.wait { background: #f1f3f5; color: #495057; }
+</style>
+</head>
+<body>
+
+<!-- ============================== COVER ============================== -->
+<section class="cover">
+  <div>
+    <div class="kicker">ShopLite · commercetools 3-day build</div>
+    <h1>How ShopLite works</h1>
+    <div class="sub">A visual guide to the project: every commercetools component we use, how they talk to each other, how data flows, and the end-to-end journey from the shop page to a shipped order.</div>
+    <div class="toc" style="margin-top:22mm">
+      <div><b>1</b>The big picture</div>
+      <div><b>2</b>commercetools in one page</div>
+      <div><b>3</b>The building blocks</div>
+      <div><b>4</b>The data model</div>
+      <div><b>5</b>Access &amp; security</div>
+      <div><b>6</b>Inside the Next.js app (the BFF)</div>
+      <div><b>7</b>Flow: browse &amp; search</div>
+      <div><b>8</b>Flow: product page</div>
+      <div><b>9</b>Flow: the cart</div>
+      <div><b>10</b>Flow: discounts</div>
+      <div><b>11</b>Flow: sign up &amp; sign in</div>
+      <div><b>12</b>Flow: checkout → order</div>
+      <div><b>13</b>Lifecycles &amp; states</div>
+      <div><b>14</b>Extensions, Messages &amp; Subscriptions</div>
+      <div><b>15</b>The Merchant Center</div>
+      <div><b>16</b>Delivery &amp; environments</div>
+      <div><b>17</b>The end-to-end journey</div>
+      <div><b>18</b>Roadmap, glossary &amp; gotchas</div>
+    </div>
+  </div>
+  <div class="meta"><span>Muhammad Salik · Prepared with Claude</span><span>December 7, 2026 · v1 (planning stage)</span></div>
+</section>
+
+<!-- ============================== 1 BIG PICTURE ============================== -->
+<section>
+  <div class="kicker">1 · Overview</div>
+  <h2>The big picture</h2>
+  <p class="lede">ShopLite is a small home goods store. The shopper only ever talks to our Next.js app; the app talks to commercetools. commercetools holds all the commerce data and logic, and calls back into our app once: the API Extension.</p>
+  <div class="legend">
+    <span style="--f:#f4f4f5;--b:#a1a1aa">Browser / people</span>
+    <span style="--f:#fff;--b:#18181b">Our code (Next.js on Vercel)</span>
+    <span style="--f:#eef2ff;--b:#3b5bdb">commercetools (the platform)</span>
+    <span style="--f:#fff4e6;--b:#e8590c">Merchant Center (admin UI)</span>
+  </div>
+  <div class="fig" data-fig="bigpicture"></div>
+  <div class="cap"><b>Figure 1.</b> ShopLite architecture. Solid arrows are requests; the dashed arrow is commercetools calling us back.</div>
+
+  <h3>The six parts, in one sentence each</h3>
+  <table>
+    <tr><th>Part</th><th>What it is</th><th>Role in ShopLite</th></tr>
+    <tr><td>Browser</td><td>The shopper's web browser</td><td>Shows pages and sends forms. Holds one encrypted cookie (cart ID, customer ID). Never sees a commercetools secret.</td></tr>
+    <tr><td>Next.js app</td><td>Our code, deployed on Vercel</td><td>The <b>BFF</b> (Backend-for-Frontend): renders pages and makes every commercetools call on the server.</td></tr>
+    <tr><td>lib/ct</td><td>Our commercetools layer</td><td>The only place that uses the SDK. Gets OAuth tokens, picks prices, sends cart updates.</td></tr>
+    <tr><td>commercetools project</td><td>The headless commerce platform</td><td>Stores and runs the catalog, prices, carts, discounts, customers, payments, orders and events.</td></tr>
+    <tr><td>API Extension</td><td>An endpoint in our app that commercetools calls</td><td>Enforces our own rule ("max 10 per item") <i>before</i> a cart is saved.</td></tr>
+    <tr><td>Merchant Center</td><td>commercetools' admin website</td><td>Where you, as the store admin, manage products, prices, stock, discounts and orders.</td></tr>
+  </table>
+  <div class="callout"><b>Why this shape?</b>commercetools is <i>headless</i>: it has no shop front, only APIs. We build the front (Next.js) and keep all secrets on its server side. That's the learning goal: talk to the commercetools APIs directly, not through a ready-made framework.</div>
+</section>
+
+<!-- ============================== 2 COMMERCETOOLS ============================== -->
+<section>
+  <div class="kicker">2 · The platform</div>
+  <h2>commercetools in one page</h2>
+  <p class="lede">commercetools is an API-first ("headless") commerce platform. Everything lives in a <b>Project</b>, and there are exactly two ways in: the APIs (for code) and the Merchant Center (for people).</p>
+  <div class="fig" data-fig="ctoverview"></div>
+  <div class="cap"><b>Figure 2.</b> One project, two doors. Our storefront, our setup scripts and Postman all use the same APIs the Merchant Center uses.</div>
+
+  <div class="grid2">
+    <div>
+      <h3>Key ideas</h3>
+      <ul class="tight">
+        <li><b>Project:</b> the container for all data. Ours is a 60-day trial with the <i>B2C Lifestyle &amp; Home</i> sample data.</li>
+        <li><b>Region:</b> where the project is hosted. Ours is <code>us-central1.gcp</code>, so every URL contains it.</li>
+        <li><b>Two hosts:</b> <code>auth.…</code> issues access tokens, <code>api.…</code> serves the data.</li>
+        <li><b>Resources:</b> products, carts, orders, … Each has an <code>id</code>, often a <code>key</code>, and a <code>version</code>.</li>
+        <li><b>Update actions:</b> you never overwrite a resource. You send a list of small, named changes (<code>addLineItem</code>, <code>setShippingAddress</code>, …) plus the current version.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>What a request looks like</h3>
+      <div class="fig" data-fig="request" style="margin-top:4pt"></div>
+      <div class="cap">Every call: a token from the auth host, then the API host with the project key in the path.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== 3 BUILDING BLOCKS ============================== -->
+<section class="blocks">
+  <div class="kicker">3 · Components</div>
+  <h2>The building blocks</h2>
+  <p class="lede">Every commercetools component ShopLite uses, what it does, and the API we call. Tags show the build day it appears on.</p>
+
+  <h3 style="margin-top:6pt">Catalog</h3>
+  <div class="grid3">
+    <div class="card ct"><h4>Product Types <span class="tag d1">Day 1</span></h4><p>The "schema" for products: which attributes exist (e.g. color, finish).</p><div class="api">productTypes()</div></div>
+    <div class="card ct"><h4>Products &amp; Variants <span class="tag d1">Day 1</span></h4><p>A product has one or more variants. Each variant has a SKU, attributes, prices, images and stock.</p><div class="api">productProjections()</div></div>
+    <div class="card ct"><h4>Categories <span class="tag d1">Day 1</span></h4><p>A tree (e.g. Furniture › Chairs). Products can be in many categories. Drives our header menu.</p><div class="api">categories()</div></div>
+    <div class="card ct"><h4>Product Search <span class="tag d1">Day 1</span></h4><p>Full-text search, filters, facets (counts) and sorting. Must be switched on per project.</p><div class="api">products().search()</div></div>
+    <div class="card ct"><h4>Prices <span class="tag d1">Day 1</span></h4><p>A variant can have many prices (per currency, country, channel). We ask for USD / US and get one.</p><div class="api">priceCurrency · priceCountry</div></div>
+    <div class="card ct"><h4>Inventory <span class="tag d1">Day 1</span></h4><p>Stock per SKU. Shows up on variants as <code>availability</code> ("In stock").</p><div class="api">variant.availability</div></div>
+  </div>
+
+  <h3>Cart, pricing rules &amp; customers</h3>
+  <div class="grid3">
+    <div class="card ct"><h4>Carts <span class="tag d2">Day 2</span></h4><p>Line items, totals, taxes, addresses. Changed only through update actions with a version.</p><div class="api">carts()</div></div>
+    <div class="card ct"><h4>Product Discounts <span class="tag d2">Day 2</span></h4><p>Automatic price reductions on products. Show as a struck-through price.</p><div class="api">price.discounted</div></div>
+    <div class="card ct"><h4>Cart Discounts <span class="tag d2">Day 2</span></h4><p>Rules on the cart ("10% off"). Ours needs the code <code>WINTER10</code>.</p><div class="api">addDiscountCode</div></div>
+    <div class="card ct"><h4>Customers <span class="tag d2">Day 2</span></h4><p>Accounts with email, password, addresses. Sign-in can merge a guest cart.</p><div class="api">customers() · login()</div></div>
+    <div class="card ct"><h4>Shipping &amp; Zones <span class="tag d3">Day 3</span></h4><p>Zones group countries; methods have a price per zone. <code>matchingCart</code> lists valid ones.</p><div class="api">shippingMethods().matchingCart()</div></div>
+    <div class="card ct"><h4>Tax Categories <span class="tag d3">Day 3</span></h4><p>Tax rates per country. commercetools computes <code>taxedPrice</code> once the address is set.</p><div class="api">cart.taxedPrice</div></div>
+  </div>
+
+  <h3>Checkout, orders &amp; integration</h3>
+  <div class="grid3">
+    <div class="card ct"><h4>Payments <span class="tag d3">Day 3</span></h4><p>A record of money: amount planned plus transactions (Authorization, Charge, …). Ours is a mock.</p><div class="api">payments() · addPayment</div></div>
+    <div class="card ct"><h4>Orders <span class="tag d3">Day 3</span></h4><p>Created from a cart. Carries order, shipment and payment states.</p><div class="api">orders()</div></div>
+    <div class="card ct"><h4>API Extensions <span class="tag d3">Day 3</span></h4><p>commercetools calls <i>our</i> URL during a create/update and waits. We can reject it.</p><div class="api">extensions()</div></div>
+    <div class="card ct"><h4>Messages <span class="tag d3">Day 3</span></h4><p>An event log (OrderCreated, …) kept by commercetools. We read it on <code>/admin/events</code>.</p><div class="api">messages()</div></div>
+    <div class="card"><h4>Subscriptions <span class="tag skip">stretch</span></h4><p>Pushes events to a cloud queue (Pub/Sub, SQS, …). Skipped for now: needs a cloud account.</p><div class="api">subscriptions()</div></div>
+    <div class="card" style="border-color:#ffd8a8;background:#fffaf4"><h4>Merchant Center <span class="tag d2">Day 2–3</span></h4><p>The admin UI: discounts, prices, stock, order and shipment states, API clients.</p><div class="api" style="color:#d9480f">web UI</div></div>
+  </div>
+</section>
+
+<!-- ============================== 4 DATA MODEL ============================== -->
+<section>
+  <div class="kicker">4 · Data</div>
+  <h2>The data model</h2>
+  <p class="lede">How the resources point at each other. In commercetools, one resource refers to another by a <b>reference</b>: <code>{ "typeId": "cart", "id": "…" }</code>.</p>
+  <div class="fig" data-fig="datamodel"></div>
+  <div class="cap"><b>Figure 3.</b> The resources ShopLite uses and how they relate. Blue = catalog, purple = shopping, green = after checkout.</div>
+
+  <div class="grid2">
+    <div>
+      <h3>Three rules that explain most behavior</h3>
+      <ol class="steps">
+        <li><b>Staged vs current.</b> Products have a draft (<i>staged</i>) and a live (<i>current</i>) version. Edits in the Merchant Center stay staged until you <b>Publish</b>. The storefront only reads current data.</li>
+        <li><b>Versions.</b> Every resource has a <code>version</code> that goes up on each change. Updates must send the version they're based on (see the cart flow).</li>
+        <li><b>Money in cents.</b> <code>{ centAmount: 1999, currencyCode: "USD", fractionDigits: 2 }</code> means $19.99.</li>
+      </ol>
+    </div>
+    <div>
+      <h3>Who creates what</h3>
+      <table style="margin-top:4pt">
+        <tr><th>Resource</th><th>Created by</th></tr>
+        <tr><td>Product types, products, categories, prices, stock</td><td>Sample data / Merchant Center</td></tr>
+        <tr><td>Discounts, discount codes</td><td>You, in the Merchant Center</td></tr>
+        <tr><td>Carts, customers, payments, orders</td><td>The storefront (our server)</td></tr>
+        <tr><td>Messages</td><td>commercetools, automatically</td></tr>
+        <tr><td>API Extension registration</td><td>Our setup script (admin client)</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== 5 SECURITY ============================== -->
+<section>
+  <div class="kicker">5 · Access</div>
+  <h2>Access &amp; security</h2>
+  <p class="lede">commercetools uses OAuth 2.0. An <b>API client</b> (ID + secret + scopes) trades its credentials for a short-lived access token, then sends that token with every request.</p>
+  <div class="fig" data-fig="oauth"></div>
+  <div class="cap"><b>Figure 4.</b> The client-credentials flow, handled for us by <code>@commercetools/ts-client</code> in <code>lib/ct/client.ts</code>.</div>
+
+  <div class="grid2">
+    <div>
+      <h3>Two API clients, two jobs</h3>
+      <table>
+        <tr><th>Client</th><th>Used by</th><th>Scopes</th></tr>
+        <tr><td>storefront-bff</td><td>The app</td><td>view products &amp; categories &amp; shipping methods &amp; messages; manage orders (incl. carts), customers, payments</td></tr>
+        <tr><td>admin-setup</td><td>scripts/ only</td><td>everything (Admin template): turn on Search &amp; Messages, register the extension</td></tr>
+      </table>
+      <p style="font-size:9pt;color:var(--muted)">Least privilege: if the app's secret leaked, it couldn't change products, prices or project settings.</p>
+    </div>
+    <div>
+      <h3>Where secrets live</h3>
+      <div class="fig" data-fig="secrets" style="margin-top:4pt"></div>
+    </div>
+  </div>
+  <div class="callout"><b>The session cookie</b>The browser gets one cookie, <code>shoplite_session</code>, encrypted with <code>SESSION_SECRET</code> (iron-session) and marked <i>httpOnly</i>, so page scripts can't read it. It holds only <code>cartId</code> and <code>customerId</code>; the cart itself always comes fresh from commercetools.</div>
+</section>
+
+<!-- ============================== 6 NEXT.JS / BFF ============================== -->
+<section>
+  <div class="kicker">6 · Our app</div>
+  <h2>Inside the Next.js app (the BFF)</h2>
+  <p class="lede">Next.js 16 gives us three kinds of server code. Each has one job, and all of them go through <code>lib/ct</code> to reach commercetools.</p>
+  <div class="fig" data-fig="bff"></div>
+  <div class="cap"><b>Figure 5.</b> Reads go through Server Components, writes through Server Actions, and calls <i>from</i> commercetools arrive at Route Handlers.</div>
+
+  <div class="grid2">
+    <div>
+      <h3>Caching with Cache Components</h3>
+      <table>
+        <tr><th>Data</th><th>How it's rendered</th></tr>
+        <tr><td>Category menu</td><td><code>'use cache'</code> + <code>cacheLife('hours')</code>: same for everyone</td></tr>
+        <tr><td>Search results</td><td>Per request (depends on the URL), inside <code>&lt;Suspense&gt;</code></td></tr>
+        <tr><td>Cart badge, account</td><td>Reads the cookie, so inside <code>&lt;Suspense&gt;</code></td></tr>
+        <tr><td>Page shell, header, footer</td><td>Prerendered once, served from the CDN</td></tr>
+      </table>
+    </div>
+    <div>
+      <h3>Code map</h3>
+      <table>
+        <tr><th>Folder</th><th>Holds</th></tr>
+        <tr><td>app/</td><td>Pages, Server Actions, Route Handlers</td></tr>
+        <tr><td>lib/ct/</td><td><b>All</b> commercetools calls: client, products, cart, customer, checkout, messages, money</td></tr>
+        <tr><td>lib/env.ts</td><td>Checks env variables (zod)</td></tr>
+        <tr><td>lib/session.ts</td><td>The encrypted cookie</td></tr>
+        <tr><td>components/</td><td>UI (shadcn/ui)</td></tr>
+        <tr><td>scripts/</td><td>One-off setup with the admin client</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== 7 BROWSE ============================== -->
+<section>
+  <div class="kicker">7 · Flow</div>
+  <h2>Browse &amp; search</h2>
+  <p class="lede">The shop page is one Product Search request. The URL holds the state (<code>/shop?q=chair&amp;category=…&amp;color=…&amp;page=2</code>), so results are shareable and the back button works.</p>
+  <div class="fig" data-fig="seqBrowse"></div>
+  <div class="cap"><b>Figure 6.</b> Loading <code>/shop</code>. One request returns the products (with prices) and the facet counts for the filters.</div>
+
+  <h3>Price selection: why we always send currency and country</h3>
+  <div class="fig" data-fig="pricesel"></div>
+  <div class="cap"><b>Figure 7.</b> A variant can carry many prices. Price selection picks the one that fits our store (and applies product discounts). Without it, there's no <code>price</code> at all.</div>
+</section>
+
+<!-- ============================== 8 PRODUCT PAGE ============================== -->
+<section>
+  <div class="kicker">8 · Flow</div>
+  <h2>The product page</h2>
+  <p class="lede"><code>/p/[slug]</code> loads one product by its slug with Product Projections, which is up to date immediately (search can lag a few seconds behind).</p>
+  <div class="fig" data-fig="product"></div>
+  <div class="cap"><b>Figure 8.</b> Product anatomy (example values). The variant picker is built from the attributes that differ between variants; the shopper's choice decides the SKU, the price and the stock shown.</div>
+  <div class="fig" data-fig="seqProduct"></div>
+  <div class="cap"><b>Figure 9.</b> Loading a product page. The selected variant lives in the URL (<code>?sku=…</code>), so the page stays a Server Component.</div>
+</section>
+
+<!-- ============================== 9 CART ============================== -->
+<section>
+  <div class="kicker">9 · Flow</div>
+  <h2>The cart</h2>
+  <p class="lede">The first "Add to cart" creates a cart and stores its ID in the cookie. Every change after that is an update action with the cart's current version. Our API Extension checks each one.</p>
+  <div class="fig" data-fig="seqCart"></div>
+  <div class="cap"><b>Figure 10.</b> Adding to cart. commercetools calls our extension before it saves anything; the extension's answer decides whether the change goes through.</div>
+
+  <h3>Optimistic concurrency: the 409 retry</h3>
+  <div class="fig" data-fig="seq409"></div>
+  <div class="cap"><b>Figure 11.</b> Two tabs change the same cart. The second update was based on an old version, so commercetools refuses it with <code>409</code>. We reload the cart and retry once.</div>
+</section>
+
+<!-- ============================== 10 DISCOUNTS ============================== -->
+<section>
+  <div class="kicker">10 · Flow</div>
+  <h2>Discounts</h2>
+  <p class="lede">commercetools has two discount systems that work at different moments. Product Discounts change the <i>price</i>; Cart Discounts change the <i>cart total</i>.</p>
+  <div class="fig" data-fig="discounts"></div>
+  <div class="cap"><b>Figure 12.</b> Both kinds are created by you in the Merchant Center. The storefront only shows the result (or sends the code).</div>
+  <table>
+    <tr><th></th><th>Product Discount</th><th>Cart Discount (+ Discount Code)</th></tr>
+    <tr><td>Applies to</td><td>Product prices, before anything is in a cart</td><td>The cart: total, line items or shipping</td></tr>
+    <tr><td>Triggered by</td><td>A predicate on products (e.g. one SKU), always on</td><td>A cart predicate; ours also <b>requires a code</b></td></tr>
+    <tr><td>Shopper sees</td><td>Struck-through price on shop &amp; product pages</td><td>A discount line in the cart after entering <code>WINTER10</code></td></tr>
+    <tr><td>API detail</td><td><code>price.discounted</code> (via price selection)</td><td><code>addDiscountCode</code> → <code>discountOnTotalPrice</code></td></tr>
+    <tr><td>Bad input</td><td>n/a</td><td>Unknown code → 400 error; we show "This code isn't valid"</td></tr>
+  </table>
+</section>
+
+<!-- ============================== 11 CUSTOMERS ============================== -->
+<section>
+  <div class="kicker">11 · Flow</div>
+  <h2>Sign up &amp; sign in</h2>
+  <p class="lede">A guest can fill a cart before having an account. When they sign up or sign in, we pass the guest cart as <code>anonymousCart</code> and commercetools makes it the customer's cart, so nothing is lost.</p>
+  <div class="fig" data-fig="seqLogin"></div>
+  <div class="cap"><b>Figure 13.</b> Signing in with a guest cart. Signing up (<code>customers().post()</code>) works the same way.</div>
+  <div class="fig" data-fig="merge"></div>
+  <div class="cap"><b>Figure 14.</b> The merge. With the default mode (<code>MergeWithExistingCustomerCart</code>), the guest's items are added into the customer's existing active cart.</div>
+</section>
+
+<!-- ============================== 12 CHECKOUT ============================== -->
+<section>
+  <div class="kicker">12 · Flow</div>
+  <h2>Checkout → order</h2>
+  <p class="lede">Checkout is a series of cart updates. Each step adds information that lets commercetools calculate more: address → tax, shipping method → shipping cost, payment → ready to order.</p>
+  <div class="fig" data-fig="checkout"></div>
+  <div class="cap"><b>Figure 15.</b> The three checkout steps and the order placement. The cart turns into an order in one call.</div>
+  <div class="fig" data-fig="seqOrder"></div>
+  <div class="cap"><b>Figure 16.</b> Mock payment and order creation. A real payment provider (e.g. Stripe test mode, a stretch goal) would replace the "Success" we write ourselves.</div>
+</section>
+
+<!-- ============================== 13 STATES ============================== -->
+<section>
+  <div class="kicker">13 · Lifecycles</div>
+  <h2>Lifecycles &amp; states</h2>
+  <p class="lede">Carts and orders move through states. The storefront creates them; after the order is placed, the Merchant Center (you, as admin) moves it forward, and the shopper sees it in "My orders".</p>
+  <div class="fig" data-fig="states"></div>
+  <div class="cap"><b>Figure 17.</b> The states we touch. Solid = what our build does; grey = other states that exist.</div>
+  <div class="grid2">
+    <div class="callout"><b>Three independent states on an order</b><code>orderState</code> (the business status), <code>shipmentState</code> (delivery) and <code>paymentState</code> (money) change separately. "Confirmed + Shipped" is a normal combination.</div>
+    <div class="callout warn"><b>An order is a snapshot</b>Changing a product's price later doesn't change existing orders: an order keeps the line items and prices from the moment it was placed.</div>
+  </div>
+</section>
+
+<!-- ============================== 14 EXTENSIONS / MESSAGES / SUBSCRIPTIONS ============================== -->
+<section>
+  <div class="kicker">14 · Integration</div>
+  <h2>Extensions, Messages &amp; Subscriptions</h2>
+  <p class="lede">Three ways to plug your own logic into commercetools. The difference is <b>timing</b>: an Extension runs <i>during</i> a change and can stop it; Messages and Subscriptions tell you <i>after</i> the change happened.</p>
+  <div class="fig" data-fig="integration"></div>
+  <div class="cap"><b>Figure 18.</b> Side by side. ShopLite uses the first two; Subscriptions are a stretch goal.</div>
+
+  <h3>Our API Extension: "max 10 per item"</h3>
+  <div class="fig" data-fig="seqExtension"></div>
+  <div class="cap"><b>Figure 19.</b> The extension sees the cart <i>as it would be</i> after the change. If it returns 400, commercetools saves nothing and returns the error to us. It must answer within about 2 seconds, or every cart call fails.</div>
+</section>
+
+<section>
+  <h3 style="margin-top:0">Order events with the Messages API</h3>
+  <div class="fig" data-fig="messages"></div>
+  <div class="cap"><b>Figure 20.</b> commercetools records an <code>OrderCreated</code> message for each order (once Messages are switched on). Our password-protected admin page reads them on demand.</div>
+  <table>
+    <tr><th></th><th>API Extension</th><th>Messages</th><th>Subscription</th></tr>
+    <tr><td>When</td><td>During the request (synchronous)</td><td>After the change</td><td>After the change</td></tr>
+    <tr><td>Direction</td><td>commercetools → our URL</td><td>We ask commercetools (pull)</td><td>commercetools → a queue → us (push)</td></tr>
+    <tr><td>Can block the change?</td><td><b>Yes</b> (400 response)</td><td>No</td><td>No</td></tr>
+    <tr><td>Can modify it?</td><td>Yes (return update actions)</td><td>No</td><td>No</td></tr>
+    <tr><td>Needs</td><td>A public HTTPS URL (our Vercel site)</td><td>Messages switched on + <code>view_messages</code></td><td>A cloud queue: Pub/Sub, SQS, SNS, EventBridge, Azure Service Bus/Event Grid, Confluent Cloud</td></tr>
+    <tr><td>Good for</td><td>Validation, adding data on the fly</td><td>Audits, admin views, catching up</td><td>Emails, ERP sync, anything event-driven</td></tr>
+    <tr><td>ShopLite</td><td>Max 10 per item</td><td><code>/admin/events</code></td><td>Stretch goal</td></tr>
+  </table>
+  <div class="callout"><b>Why not Redis or our own Kafka?</b>Subscriptions only deliver to managed cloud services, and commercetools can't reach anything on a laptop. That's why we use the Messages API instead, with no extra account and the same events.</div>
+</section>
+
+<!-- ============================== 15 MERCHANT CENTER ============================== -->
+<section>
+  <div class="kicker">15 · Admin</div>
+  <h2>The Merchant Center</h2>
+  <p class="lede">The Merchant Center is commercetools' own admin website. It uses the same APIs as our storefront, so anything you change there shows up in ShopLite: there's no sync step.</p>
+  <div class="fig" data-fig="mc"></div>
+  <div class="cap"><b>Figure 21.</b> Admin changes flow into the same project the storefront reads. Product edits wait in "staged" until you publish.</div>
+  <table>
+    <tr><th>You do (Merchant Center)</th><th>commercetools changes</th><th>Shopper sees in ShopLite</th></tr>
+    <tr><td>Create Cart Discount + code WINTER10</td><td>Cart discount (requires code) + discount code</td><td>10% off after entering the code</td></tr>
+    <tr><td>Create a Product Discount</td><td>Discounted price on matching variants</td><td>Struck-through price</td></tr>
+    <tr><td>Change a price, then Publish</td><td>The product's current price</td><td>New price on shop &amp; product page</td></tr>
+    <tr><td>Set a variant's stock to 0</td><td>Inventory entry → availability</td><td>"Out of stock"</td></tr>
+    <tr><td>Set order Confirmed, shipment Shipped</td><td><code>orderState</code>, <code>shipmentState</code></td><td>"Shipped" in My orders</td></tr>
+    <tr><td>Create API clients</td><td>OAuth credentials + scopes</td><td>(nothing: used by our server and scripts)</td></tr>
+  </table>
+</section>
+
+<!-- ============================== 16 DELIVERY ============================== -->
+<section>
+  <div class="kicker">16 · Delivery</div>
+  <h2>Delivery &amp; environments</h2>
+  <p class="lede">Code goes from your Mac to GitHub to Vercel automatically on every push. Secrets never go through Git: they live in <code>.env.local</code> on your Mac and in Vercel's environment variables.</p>
+  <div class="fig" data-fig="delivery"></div>
+  <div class="cap"><b>Figure 22.</b> From laptop to production. The setup scripts run once from your Mac with the admin client; the app uses only the storefront client.</div>
+  <h3>Environment variables</h3>
+  <table>
+    <tr><th>Variable</th><th>Purpose</th><th>Where</th></tr>
+    <tr><td>CTP_PROJECT_KEY, CTP_REGION</td><td>Which project, which region (<code>us-central1.gcp</code>)</td><td>.env.local + Vercel</td></tr>
+    <tr><td>CTP_CLIENT_ID / SECRET / SCOPES</td><td>The storefront-bff API client</td><td>.env.local + Vercel</td></tr>
+    <tr><td>CTP_LOCALE, CTP_COUNTRY, CTP_CURRENCY</td><td>Price selection and names (e.g. en-US, US, USD)</td><td>.env.local + Vercel</td></tr>
+    <tr><td>SESSION_SECRET</td><td>Encrypts the session cookie</td><td>.env.local + Vercel</td></tr>
+    <tr><td>EXTENSION_SECRET</td><td>commercetools sends it to our extension; we check it</td><td>.env.local + Vercel + the extension registration</td></tr>
+    <tr><td>ADMIN_TOKEN</td><td>Password for /admin/events</td><td>.env.local + Vercel</td></tr>
+    <tr><td>CTP_ADMIN_*</td><td>The admin-setup client</td><td><b>.env.local only</b> (scripts)</td></tr>
+  </table>
+</section>
+
+<!-- ============================== 17 E2E ============================== -->
+<section>
+  <div class="kicker">17 · End to end</div>
+  <h2>The end-to-end journey</h2>
+  <p class="lede">The project's "done" test, step by step: who does what, and which commercetools component answers. This is the run we'll do on <code>shoplite-five.vercel.app</code> at the end of Day 3.</p>
+  <div class="lanes">
+    <div class="h"></div><div class="h">Shopper</div><div class="h">ShopLite (Next.js)</div><div class="h">commercetools</div><div class="h">You (Merchant Center)</div>
+
+    <div class="n">1</div><div class="c on sh">Searches "chair"*, filters by a color*, opens a product, picks a variant</div><div class="c on app">Shop page → Product Search; product page → Product Projections</div><div class="c on">Product Search, price selection, availability</div><div class="c"></div>
+
+    <div class="n">2</div><div class="c on sh">Adds 2 items as a guest, enters WINTER10</div><div class="c on app">Creates cart, saves cart ID in cookie, sends addLineItem / addDiscountCode</div><div class="c on">Carts, Cart Discount + Discount Code, <b>API Extension</b> called</div><div class="c on mc">(created WINTER10 earlier)</div>
+
+    <div class="n">3</div><div class="c on sh">Sets a quantity to 11</div><div class="c on app">Sends changeLineItemQuantity, shows the error</div><div class="c on">Calls our extension → 400 "Max 10 per item" → nothing saved</div><div class="c"></div>
+
+    <div class="n">4</div><div class="c on sh">Signs in; the same cart is still there</div><div class="c on app">login() with anonymousCart; saves customer ID</div><div class="c on">Customers: cart merged into the customer's cart</div><div class="c"></div>
+
+    <div class="n">5</div><div class="c on sh">Checks out: address, shipping, "Pay"</div><div class="c on app">setShippingAddress, matchingCart, setShippingMethod, Payment + addPayment, orders.post</div><div class="c on">Zones, Shipping Methods, Tax, Payments, Orders</div><div class="c"></div>
+
+    <div class="n">6</div><div class="c on sh">Sees the order in "My orders"</div><div class="c on app">Orders query by customer ID</div><div class="c on">Orders</div><div class="c on mc">Finds the same order in the Merchant Center</div>
+
+    <div class="n">7</div><div class="c"></div><div class="c on app">/admin/events lists OrderCreated</div><div class="c on">Messages (OrderCreated)</div><div class="c on mc">Opens /admin/events with the password</div>
+
+    <div class="n">8</div><div class="c on sh">Sees "Shipped" in My orders</div><div class="c on app">Reads the order again</div><div class="c on">orderState Confirmed, shipmentState Shipped</div><div class="c on mc">Sets Confirmed + Shipped</div>
+  </div>
+  <p class="cap" style="margin-top:6pt">* The exact search word and filter are picked on Day 1, after looking at the sample data.</p>
+  <h3>The whole journey as one picture</h3>
+  <div class="fig" data-fig="journey"></div>
+  <div class="cap"><b>Figure 23.</b> Each step and the commercetools component behind it.</div>
+</section>
+
+<!-- ============================== 18 ROADMAP ============================== -->
+<section>
+  <div class="kicker">18 · Plan</div>
+  <h2>Roadmap, glossary &amp; gotchas</h2>
+  <p class="lede">Where the build stands today (December 7, 2026). The live tracker is <code>plan.md</code> in the repo.</p>
+  <div class="tl">
+    <div class="day"><h4>Day 0 · Setup</h4><span class="st part">In progress</span><ul><li>✓ Tools, GitHub, Vercel</li><li>✓ Postman</li><li>… commercetools trial (choosing the email)</li><li>… API clients, .env.local values</li><li>– ngrok, Google Cloud: not needed</li></ul></div>
+    <div class="day"><h4>Day 1 · Catalog</h4><span class="st part">Skeleton live</span><ul><li>✓ App, libraries, layout</li><li>✓ Deployed to Vercel</li><li>✓ money.ts + tests</li><li>Category menu</li><li>Shop page, search, facets</li><li>Product page</li></ul></div>
+    <div class="day"><h4>Day 2 · Cart &amp; accounts</h4><span class="st wait">Waiting</span><ul><li>Cart + 409 retry</li><li>WINTER10, Product Discount</li><li>Sign up / sign in + merge</li><li>Account page</li></ul></div>
+    <div class="day"><h4>Day 3 · Checkout &amp; integration</h4><span class="st wait">Waiting</span><ul><li>Checkout, mock payment, order</li><li>My orders</li><li>API Extension (max 10)</li><li>/admin/events (Messages)</li><li>Merchant Center admin run</li></ul></div>
+  </div>
+
+  <div class="grid2" style="margin-top:8pt">
+    <div>
+      <h3>Glossary</h3>
+      <table>
+        <tr><td>BFF</td><td>Backend-for-Frontend: our server layer between browser and commercetools</td></tr>
+        <tr><td>Headless</td><td>Commerce engine without a built-in shop front</td></tr>
+        <tr><td>Projection</td><td>A read view of a product (current or staged)</td></tr>
+        <tr><td>SKU</td><td>The unique code of one variant</td></tr>
+        <tr><td>Update action</td><td>A named change sent to a resource</td></tr>
+        <tr><td>Version</td><td>Counter used to detect conflicting changes</td></tr>
+        <tr><td>Facet</td><td>A filter value with its result count</td></tr>
+        <tr><td>Scope</td><td>A permission granted to an API client</td></tr>
+      </table>
+    </div>
+    <div>
+      <h3>Gotchas to remember</h3>
+      <table>
+        <tr><td>No price on products</td><td>Send currency + country (price selection)</td></tr>
+        <tr><td>Prices 100× too big</td><td>Divide centAmount by 10<sup>fractionDigits</sup></td></tr>
+        <tr><td>Name is undefined</td><td>Use the project's locale key, e.g. <code>name["en-US"]</code></td></tr>
+        <tr><td>409 Conflict</td><td>Stale version: reload, retry once</td></tr>
+        <tr><td>Search "not enabled"</td><td>Switch on Product Search (setup script)</td></tr>
+        <tr><td>New product not in search</td><td>Indexing delay; product page shows it at once</td></tr>
+        <tr><td>Every cart call fails</td><td>Extension down/slow: fix or delete it</td></tr>
+        <tr><td>/admin/events empty</td><td>Messages off, or the order predates switching them on</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<script>
+/* ======================= tiny SVG toolkit ======================= */
+const K = {
+  browser: { f: '#f4f4f5', s: '#a1a1aa' },
+  you:     { f: '#ebfbee', s: '#2b8a3e' },
+  next:    { f: '#ffffff', s: '#18181b' },
+  ct:      { f: '#eef2ff', s: '#3b5bdb' },
+  ct2:     { f: '#f3f0ff', s: '#7048e8' },
+  ct3:     { f: '#ebfbee', s: '#2b8a3e' },
+  mc:      { f: '#fff4e6', s: '#e8590c' },
+  ext:     { f: '#f8fafc', s: '#64748b' },
+  err:     { f: '#fff5f5', s: '#c92a2a' },
+  ok:      { f: '#ebfbee', s: '#2b8a3e' },
+  ghost:   { f: '#fafafa', s: '#ced4da' },
+};
+const FONT = '-apple-system, Helvetica Neue, Arial, sans-serif';
+const MONO = 'SF Mono, Menlo, monospace';
+const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const tw = (s, size) => s.length * size * 0.56; // rough text width
+
+function lines(x, y, text, o = {}) {
+  const size = o.size || 11, lh = o.lh || size * 1.3, arr = String(text).split('\n');
+  const y0 = y - ((arr.length - 1) * lh) / 2;
+  return arr.map((t, i) =>
+    `<text x="${x}" y="${y0 + i * lh}" font-family="${o.mono ? MONO : FONT}" font-size="${size}" font-weight="${o.w || 400}" fill="${o.c || '#18181b'}" text-anchor="${o.a || 'middle'}" dominant-baseline="middle">${esc(t)}</text>`).join('');
+}
+
+function svg(w, h, items) {
+  let s = `<svg viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    ${['#52525b', '#3b5bdb', '#c92a2a', '#2b8a3e', '#e8590c', '#a1a1aa'].map((c, i) =>
+      `<marker id="m${i}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="${c}"/></marker>`).join('')}
+  </defs>`;
+  for (const it of items) s += draw(it);
+  return s + '</svg>';
+}
+const MK = { '#52525b': 0, '#3b5bdb': 1, '#c92a2a': 2, '#2b8a3e': 3, '#e8590c': 4, '#a1a1aa': 5 };
+
+function draw(it) {
+  if (it.group) {
+    const [x, y, w, h] = it.group, k = K[it.k || 'ext'];
+    return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="12" fill="${it.fill || 'none'}" stroke="${k.s}" stroke-width="1.3" ${it.dash ? 'stroke-dasharray="5 4"' : ''}/>` +
+      lines(x + 12, y + 16, it.title, { a: 'start', w: 700, size: 11, c: k.s === '#18181b' ? '#18181b' : k.s });
+  }
+  if (it.box) {
+    const [x, y, w, h] = it.box, k = K[it.k || 'next'];
+    let s = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${it.r ?? 8}" fill="${k.f}" stroke="${k.s}" stroke-width="${it.sw || 1.4}" ${it.dash ? 'stroke-dasharray="4 3"' : ''}/>`;
+    if (it.sub) {
+      const subN = String(it.sub).split('\n').length, ts = it.ts || 11.5, ss = it.ss || 9.5;
+      const total = ts * 1.25 + subN * ss * 1.3;
+      const top = y + h / 2 - total / 2;
+      s += lines(x + w / 2, top + ts * 0.62, it.title, { w: 650, size: ts });
+      s += lines(x + w / 2, top + ts * 1.25 + (subN * ss * 1.3) / 2, it.sub, { size: ss, c: '#52525b', mono: it.mono });
+    } else s += lines(x + w / 2, y + h / 2, it.title, { w: 650, size: it.ts || 11.5, mono: it.mono });
+    return s;
+  }
+  if (it.pill) {
+    const [x, y, w, h] = it.pill, k = K[it.k || 'ct'];
+    return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${h / 2}" fill="${it.ghost ? '#fff' : k.f}" stroke="${it.ghost ? '#ced4da' : k.s}" stroke-width="1.3" ${it.ghost ? 'stroke-dasharray="3 3"' : ''}/>` +
+      lines(x + w / 2, y + h / 2, it.title, { size: it.ts || 10, w: 600, c: it.ghost ? '#868e96' : '#18181b' });
+  }
+  if (it.arrow) {
+    const p = it.arrow, c = it.c || '#52525b', m = MK[c] ?? 0;
+    const d = 'M' + p.map(q => q.join(',')).join(' L');
+    let s = `<path d="${d}" fill="none" stroke="${c}" stroke-width="${it.sw || 1.4}" ${it.dash ? 'stroke-dasharray="5 4"' : ''} marker-end="url(#m${m})" ${it.both ? `marker-start="url(#m${m})"` : ''}/>`;
+    if (it.label) {
+      let lx, ly;
+      if (it.at) [lx, ly] = it.at;
+      else { // midpoint of longest segment
+        let best = 0, bi = 0;
+        for (let i = 0; i < p.length - 1; i++) { const L = Math.hypot(p[i + 1][0] - p[i][0], p[i + 1][1] - p[i][1]); if (L > best) { best = L; bi = i; } }
+        lx = (p[bi][0] + p[bi + 1][0]) / 2; ly = (p[bi][1] + p[bi + 1][1]) / 2;
+      }
+      const size = it.ls || 9.5, arr = String(it.label).split('\n');
+      const w = Math.max(...arr.map(t => tw(t, size))) + 10, h = arr.length * size * 1.3 + 4;
+      s += `<rect x="${lx - w / 2}" y="${ly - h / 2}" width="${w}" height="${h}" rx="4" fill="#fff" fill-opacity="0.95"/>`;
+      s += lines(lx, ly, it.label, { size, c: c === '#52525b' ? '#3f3f46' : c, mono: it.mono });
+    }
+    return s;
+  }
+  if (it.text) return lines(it.x, it.y, it.text, it);
+  if (it.line) { const [x1, y1, x2, y2] = it.line; return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${it.c || '#d4d4d8'}" stroke-width="${it.sw || 1}" ${it.dash ? 'stroke-dasharray="4 4"' : ''}/>`; }
+  if (it.raw) return it.raw;
+  return '';
+}
+
+/* ---------- sequence diagrams ---------- */
+function seq({ actors, steps, w = 670 }) {
+  const n = actors.length, pad = 70, gap = (w - 2 * pad) / (n - 1);
+  const X = {}; actors.forEach((a, i) => X[a.id] = pad + i * gap);
+  const LH = 11.5, SZ = 9;
+  const width = (t, mono) => Math.max(...String(t).split('\n').map(l => l.length * SZ * (mono ? 0.6 : 0.55)));
+  const clampC = (cx, half) => Math.min(Math.max(cx, half + 4), w - half - 4);
+  const items = [];
+  let y = 50;
+  const rows = [];
+  for (const st of steps) {
+    const nl = String(st.label || st.note || st.div || '').split('\n').length;
+    const h = st.div ? 24 : st.note ? 10 + nl * 13 : 14 + nl * LH;
+    rows.push({ st, y, h, nl }); y += h + 5;
+  }
+  const H = y + 8;
+  actors.forEach(a => {
+    items.push({ line: [X[a.id], 40, X[a.id], H - 4], c: '#d4d4d8', dash: true });
+    items.push({ box: [X[a.id] - 62, 4, 124, 36], title: a.label, sub: a.sub, k: a.k || 'next', ts: 10.5, ss: 8.5 });
+  });
+  for (const { st, y: ry, h, nl } of rows) {
+    if (st.div) {
+      items.push({ line: [8, ry + 12, w - 8, ry + 12], c: '#e4e4e7' });
+      const tw2 = width(st.div) + 16;
+      items.push({ raw: `<rect x="${w / 2 - tw2 / 2}" y="${ry + 4}" width="${tw2}" height="16" rx="8" fill="#f4f4f5" stroke="#e4e4e7"/>` });
+      items.push({ text: st.div, x: w / 2, y: ry + 12, size: SZ, c: '#52525b', w: 600 });
+      continue;
+    }
+    if (st.note) {
+      const xs = st.over.map(id => X[id]);
+      const tw2 = Math.max(width(st.note, st.mono) + 20, Math.max(...xs) - Math.min(...xs) + 116);
+      const cx = clampC((Math.min(...xs) + Math.max(...xs)) / 2, tw2 / 2);
+      const k = K[st.k || 'ghost'];
+      items.push({ raw: `<rect x="${cx - tw2 / 2}" y="${ry + 2}" width="${tw2}" height="${h - 4}" rx="6" fill="${st.k ? k.f : '#fffbe6'}" stroke="${st.k ? k.s : '#f0c36d'}" stroke-width="1"/>` });
+      items.push({ text: st.note, x: cx, y: ry + h / 2, size: SZ, c: '#3f3f46', mono: st.mono, lh: 13 });
+      continue;
+    }
+    const x1 = X[st.from], x2 = X[st.to], c = st.c || (st.ret ? '#a1a1aa' : '#52525b');
+    const ly = ry + h - 4;
+    const textC = st.c && c !== '#a1a1aa' ? c : '#3f3f46';
+    if (st.from === st.to) {
+      const left = x1 > w - 160; const d = left ? -1 : 1;
+      items.push({ arrow: [[x1, ly - 12], [x1 + d * 26, ly - 12], [x1 + d * 26, ly], [x1 + d * 3, ly]], c, sw: 1.2 });
+      items.push({ text: st.label, x: x1 + d * 32, y: ly - 6, size: SZ, a: left ? 'end' : 'start', c: textC, mono: st.mono, lh: LH });
+      continue;
+    }
+    const dir = x2 > x1 ? 1 : -1;
+    items.push({ arrow: [[x1, ly], [x2 - dir * 2, ly]], c, dash: st.ret, sw: 1.3 });
+    const half = width(st.label, st.mono) / 2;
+    const cx = clampC((x1 + x2) / 2, half);
+    items.push({ text: st.label, x: cx, y: ly - 5 - (nl * LH) / 2, size: SZ, c: textC, mono: st.mono, lh: LH });
+  }
+  return svg(w, H, items);
+}
+
+/* ======================= figures ======================= */
+const F = {};
+
+F.bigpicture = () => svg(670, 474, [
+  { group: [150, 14, 226, 392], title: 'Next.js app on Vercel (our code)', k: 'next', dash: true },
+  { group: [452, 14, 212, 392], title: 'commercetools project', k: 'ct', fill: '#f8faff' },
+  { box: [6, 70, 118, 66], title: 'Shopper', sub: 'browser\n+ session cookie', k: 'browser' },
+  { box: [6, 322, 118, 56], title: 'You (admin)', sub: 'browser', k: 'you' },
+  { box: [163, 44, 200, 48], title: 'Pages · Server Components', sub: 'render HTML, read data' },
+  { box: [163, 102, 200, 48], title: 'Server Actions', sub: 'add to cart, sign in, checkout' },
+  { box: [163, 172, 200, 58], title: 'lib/ct  (the BFF layer)', sub: 'SDK client · OAuth token\nprice selection · secrets', sw: 2 },
+  { box: [163, 260, 200, 50], title: 'API Extension endpoint', sub: '/api/extensions/cart-check', mono: true, ss: 8.5 },
+  { box: [163, 330, 200, 50], title: 'Admin events page', sub: '/admin/events (password)', mono: true, ss: 8.5 },
+  { box: [466, 44, 186, 56], title: 'Catalog', sub: 'Products · Categories\nProduct Search · Inventory', k: 'ct' },
+  { box: [466, 110, 186, 56], title: 'Carts & Discounts', sub: 'Carts · Cart/Product Discounts\nDiscount Codes', k: 'ct' },
+  { box: [466, 176, 186, 46], title: 'Customers', sub: 'accounts · sign-in · cart merge', k: 'ct' },
+  { box: [466, 232, 186, 56], title: 'Checkout & Orders', sub: 'Shipping · Zones · Tax\nPayments · Orders', k: 'ct' },
+  { box: [466, 300, 186, 92], title: 'Integration', sub: 'API Extensions (registry)\nMessages (event log)\nSubscriptions (stretch)', k: 'ct' },
+  { box: [484, 420, 150, 46], title: 'Merchant Center', sub: 'admin web UI', k: 'mc' },
+  { arrow: [[124, 103], [150, 103]], both: true },
+  { text: 'HTTPS', x: 137, y: 62, size: 8.5, c: '#3f3f46' },
+  { arrow: [[263, 92], [263, 102]] },
+  { arrow: [[263, 150], [263, 172]], label: 'all calls via', ls: 8.5, at: [312, 161] },
+  { arrow: [[363, 201], [466, 201]], both: true, c: '#3b5bdb', label: 'REST / HTTPS\nBearer token', ls: 8.5, at: [414, 201] },
+  { arrow: [[466, 336], [420, 336], [420, 285], [363, 285]], dash: true, c: '#3b5bdb', label: 'before\ncart save', ls: 8.5, at: [414, 310] },
+  { arrow: [[363, 362], [466, 362]], c: '#3b5bdb', label: 'read\nOrderCreated', ls: 8.5, at: [414, 382] },
+  { arrow: [[124, 350], [163, 350]] },
+  { arrow: [[65, 378], [65, 443], [484, 443]], c: '#e8590c', label: 'manage products, prices, discounts, orders', at: [280, 443] },
+  { arrow: [[559, 420], [559, 406]], c: '#e8590c' },
+]);
+
+F.ctoverview = () => svg(670, 250, [
+  { group: [250, 10, 410, 230], title: 'commercetools project  ·  region us-central1.gcp', k: 'ct', fill: '#f8faff' },
+  { box: [10, 22, 190, 46], title: 'ShopLite storefront', sub: 'storefront-bff client', k: 'next' },
+  { box: [10, 78, 190, 46], title: 'Setup scripts', sub: 'admin-setup client', k: 'ext' },
+  { box: [10, 134, 190, 46], title: 'Postman', sub: 'trying calls by hand', k: 'ext' },
+  { box: [10, 190, 190, 46], title: 'You, in the Merchant Center', sub: 'web UI (uses the same APIs)', k: 'mc' },
+  { box: [268, 40, 120, 54], title: 'Auth host', sub: 'auth.us-central1.gcp\n/oauth/token', k: 'ct', ss: 8.5 },
+  { box: [268, 104, 120, 54], title: 'API host', sub: 'api.us-central1.gcp\n/{projectKey}/…', k: 'ct', ss: 8.5 },
+  { box: [268, 168, 120, 56], title: 'Merchant Center', sub: 'mc.us-central1.gcp\n(login with email)', k: 'mc', ss: 8.5 },
+  { box: [418, 40, 228, 184], title: '', k: 'ct', r: 10 },
+  { text: 'The data', x: 532, y: 58, w: 700, size: 11, c: '#3b5bdb' },
+  { text: 'Product types · Products · Variants\nCategories · Prices · Inventory\nCarts · Discounts · Discount codes\nCustomers · Shipping · Tax\nPayments · Orders\nExtensions · Messages\nProject settings · API clients', x: 532, y: 140, size: 9.6, c: '#3f3f46', lh: 17 },
+  { arrow: [[200, 45], [268, 60]], c: '#3b5bdb' },
+  { arrow: [[200, 101], [268, 128]], c: '#3b5bdb' },
+  { arrow: [[200, 157], [268, 140]], c: '#3b5bdb' },
+  { arrow: [[200, 213], [268, 200]], c: '#e8590c' },
+  { arrow: [[388, 131], [418, 131]], c: '#3b5bdb', both: true },
+  { arrow: [[388, 196], [418, 196]], c: '#e8590c', both: true },
+]);
+
+F.request = () => svg(330, 170, [
+  { box: [6, 6, 318, 64], title: '', k: 'ct', r: 8 },
+  { text: 'POST https://auth.us-central1.gcp\n.commercetools.com/oauth/token\n→ { "access_token": "…", "expires_in": 172800 }', x: 165, y: 38, size: 8.6, mono: true, lh: 13 },
+  { arrow: [[165, 70], [165, 90]], c: '#3b5bdb' },
+  { box: [6, 92, 318, 72], title: '', k: 'ct', r: 8 },
+  { text: 'POST https://api.us-central1.gcp\n.commercetools.com/{projectKey}/carts/{id}\nAuthorization: Bearer …\n{ "version": 4, "actions": [ addLineItem … ] }', x: 165, y: 128, size: 8.2, mono: true, lh: 13 },
+]);
+
+F.datamodel = () => svg(670, 410, [
+  { text: 'CATALOG', x: 10, y: 12, a: 'start', size: 9, w: 700, c: '#3b5bdb' },
+  { box: [10, 24, 112, 46], title: 'Product Type', sub: 'attribute schema', k: 'ct' },
+  { box: [150, 24, 112, 46], title: 'Product', sub: 'name · slug · desc.', k: 'ct' },
+  { box: [290, 24, 112, 46], title: 'Variant', sub: 'SKU · attributes', k: 'ct' },
+  { box: [430, 24, 112, 46], title: 'Price', sub: 'per currency/country', k: 'ct' },
+  { box: [560, 24, 104, 46], title: 'Inventory', sub: 'stock per SKU', k: 'ct' },
+  { box: [10, 92, 112, 46], title: 'Category', sub: 'tree: Furniture › …', k: 'ct' },
+  { box: [430, 92, 112, 46], title: 'Product Discount', sub: 'auto price cut', k: 'ct' },
+  { arrow: [[150, 47], [122, 47]] }, { text: 'typed by', x: 136, y: 15, size: 8.5, c: '#3f3f46' },
+  { arrow: [[262, 47], [290, 47]] }, { text: '1..n', x: 276, y: 15, size: 8.5, c: '#3f3f46' },
+  { arrow: [[402, 47], [430, 47]] }, { text: 'has', x: 416, y: 15, size: 8.5, c: '#3f3f46' },
+  { arrow: [[542, 47], [560, 47]], ls: 8.5 },
+  { arrow: [[206, 70], [206, 115], [122, 115]], label: 'in (many)', ls: 8.5, at: [170, 115] },
+  { arrow: [[486, 92], [486, 70]], label: 'discounts', ls: 8.5, at: [510, 81] },
+
+  { text: 'SHOPPING', x: 10, y: 166, a: 'start', size: 9, w: 700, c: '#7048e8' },
+  { box: [10, 178, 112, 46], title: 'Customer', sub: 'email · addresses', k: 'ct2' },
+  { box: [150, 178, 112, 46], title: 'Cart', sub: 'totals · version', k: 'ct2', sw: 2 },
+  { box: [290, 178, 112, 46], title: 'Line Item', sub: 'SKU + quantity', k: 'ct2' },
+  { box: [430, 178, 112, 46], title: 'Discount Code', sub: 'e.g. WINTER10', k: 'ct2' },
+  { box: [560, 178, 104, 46], title: 'Cart Discount', sub: '10% off cart', k: 'ct2' },
+  { box: [290, 246, 112, 46], title: 'Shipping Method', sub: 'price per zone', k: 'ct2' },
+  { box: [430, 246, 112, 46], title: 'Zone', sub: 'countries (US…)', k: 'ct2' },
+  { box: [560, 246, 104, 46], title: 'Tax Category', sub: 'rate per country', k: 'ct2' },
+  { arrow: [[122, 201], [150, 201]] }, { text: 'owns', x: 136, y: 170, size: 8.5, c: '#3f3f46' },
+  { arrow: [[262, 201], [290, 201]] }, { text: '0..n', x: 276, y: 170, size: 8.5, c: '#3f3f46' },
+  { arrow: [[346, 178], [346, 70]], dash: true, label: 'points to variant', ls: 8.5, at: [346, 152] },
+  { arrow: [[240, 178], [240, 158], [486, 158], [486, 178]], label: 'uses', ls: 8.5, at: [420, 158] },
+  { arrow: [[542, 201], [560, 201]] },
+  { arrow: [[236, 224], [236, 269], [290, 269]], label: 'ships with', ls: 8.5, at: [262, 258] },
+  { arrow: [[402, 269], [430, 269]] },
+  { arrow: [[346, 292], [346, 306], [612, 306], [612, 292]], label: 'taxed by', ls: 8.5, at: [480, 306] },
+
+  { text: 'AFTER CHECKOUT', x: 10, y: 326, a: 'start', size: 9, w: 700, c: '#2b8a3e' },
+  { box: [10, 340, 112, 50], title: 'Payment', sub: 'amount planned\n+ transactions', k: 'ct3' },
+  { box: [150, 340, 112, 50], title: 'Order', sub: 'snapshot of cart\nstates', k: 'ct3', sw: 2 },
+  { box: [290, 340, 112, 50], title: 'Message', sub: 'OrderCreated\n(event log)', k: 'ct3' },
+  { arrow: [[164, 224], [164, 300], [100, 300], [100, 340]], label: 'addPayment', ls: 8.5, at: [132, 300] },
+  { arrow: [[206, 224], [206, 340]], label: 'orders.post\n(cart → order)', ls: 8.5, at: [206, 318] },
+  { arrow: [[290, 365], [262, 365]], label: 'about', ls: 8.5, at: [276, 352] },
+  { box: [430, 336, 234, 58], title: '', k: 'ghost', r: 8 },
+  { text: 'A reference looks like\n{ "typeId": "cart", "id": "a1b2…" }', x: 547, y: 365, size: 9, mono: true, c: '#52525b', lh: 14 },
+]);
+
+F.oauth = () => seq({
+  actors: [
+    { id: 'n', label: 'lib/ct (our server)', k: 'next' },
+    { id: 'a', label: 'Auth host', sub: 'auth.us-central1.gcp', k: 'ct' },
+    { id: 'p', label: 'API host', sub: 'api.us-central1.gcp', k: 'ct' },
+  ],
+  steps: [
+    { from: 'n', to: 'a', label: 'POST /oauth/token  (client ID + secret, grant_type=client_credentials, scopes)' },
+    { from: 'a', to: 'n', label: '{ access_token, expires_in: 172800 (48 h), scope }', ret: true },
+    { note: 'The SDK caches the token in memory and reuses it until it expires', over: ['n'] },
+    { from: 'n', to: 'p', label: 'GET /{projectKey}/categories    Authorization: Bearer <token>', c: '#3b5bdb' },
+    { from: 'p', to: 'n', label: '200 { results: [ …categories ] }', ret: true },
+    { from: 'n', to: 'p', label: 'POST /{projectKey}/carts/{id}   Bearer <token>   (needs manage_orders scope)', c: '#3b5bdb' },
+    { from: 'p', to: 'n', label: '200 updated cart  ·  or 403 if the scope is missing', ret: true },
+  ],
+});
+
+F.secrets = () => svg(330, 200, [
+  { box: [6, 8, 100, 120], title: '', k: 'browser' },
+  { text: 'Browser', x: 56, y: 26, w: 700, size: 10.5 },
+  { text: 'HTML\nencrypted\ncookie\n(no secrets)', x: 56, y: 82, size: 9, c: '#52525b', lh: 13 },
+  { box: [122, 8, 110, 120], title: '', k: 'next', sw: 2 },
+  { text: 'Our server', x: 177, y: 26, w: 700, size: 10.5 },
+  { text: 'CTP_CLIENT_SECRET\nSESSION_SECRET\nEXTENSION_SECRET\nADMIN_TOKEN', x: 177, y: 82, size: 8, mono: true, c: '#3f3f46', lh: 14 },
+  { box: [248, 8, 76, 120], title: '', k: 'ct' },
+  { text: 'commer-\ncetools', x: 286, y: 68, w: 650, size: 10 },
+  { arrow: [[106, 68], [122, 68]], both: true },
+  { arrow: [[232, 68], [248, 68]], both: true, c: '#3b5bdb' },
+  { box: [122, 146, 202, 48], title: 'scripts/ on your Mac', sub: 'CTP_ADMIN_* (admin-setup) only', k: 'ext', ss: 8.5 },
+  { raw: '<line x1="114" y1="2" x2="114" y2="134" stroke="#c92a2a" stroke-width="1.5" stroke-dasharray="4 3"/>' },
+  { text: 'secret line', x: 114, y: 142, size: 8, c: '#c92a2a', w: 600 },
+]);
+
+F.bff = () => svg(670, 300, [
+  { group: [150, 10, 370, 280], title: 'Next.js app (server side)', k: 'next', dash: true },
+  { box: [10, 40, 110, 50], title: 'Page visit', sub: 'GET /shop', k: 'browser' },
+  { box: [10, 120, 110, 50], title: 'Form submit', sub: '"Add to cart"', k: 'browser' },
+  { box: [10, 200, 110, 50], title: 'commercetools', sub: 'calls our URL', k: 'ct' },
+  { box: [170, 40, 170, 50], title: 'Server Component', sub: 'reads · renders HTML' },
+  { box: [170, 120, 170, 50], title: 'Server Action', sub: 'writes · may set cookie' },
+  { box: [170, 200, 170, 50], title: 'Route Handler', sub: '/api/extensions/cart-check', mono: true },
+  { box: [370, 90, 132, 110], title: 'lib/ct', sub: 'client.ts\nproducts.ts · cart.ts\ncustomer.ts\ncheckout.ts\nmessages.ts', k: 'next', sw: 2, ss: 9 },
+  { box: [548, 90, 112, 110], title: 'commercetools', sub: 'APIs', k: 'ct' },
+  { arrow: [[120, 65], [170, 65]] },
+  { arrow: [[120, 145], [170, 145]] },
+  { arrow: [[120, 225], [170, 225]], c: '#3b5bdb', dash: true },
+  { arrow: [[340, 65], [356, 65], [356, 120], [370, 120]] },
+  { arrow: [[340, 145], [370, 145]] },
+  { arrow: [[502, 145], [548, 145]], both: true, c: '#3b5bdb', label: 'SDK', at: [525, 133] },
+  { text: 'checks the cart, answers\nwithout calling back', x: 430, y: 236, size: 9, c: '#52525b' },
+  { arrow: [[340, 225], [376, 236]], c: '#a1a1aa' },
+]);
+
+F.seqBrowse = () => seq({
+  actors: [
+    { id: 's', label: 'Shopper', k: 'browser' },
+    { id: 'p', label: '/shop page', sub: 'Server Component', k: 'next' },
+    { id: 'l', label: 'lib/ct/products', k: 'next' },
+    { id: 'c', label: 'commercetools', sub: 'Product Search', k: 'ct' },
+  ],
+  steps: [
+    { from: 's', to: 'p', label: 'GET /shop?q=chair&category=…&color=…' },
+    { note: 'header + layout come from the cached shell; results stream in (Suspense)', over: ['p'] },
+    { from: 'p', to: 'l', label: 'searchProducts({ text, category, filters, sort, page })' },
+    { from: 'l', to: 'c', label: 'POST /products/search  { query, facets,\nproductProjectionParameters: { priceCurrency, priceCountry }, limit: 24, offset }', c: '#3b5bdb' },
+    { from: 'c', to: 'l', label: '{ total, results: [ { productProjection } ], facets: [ color: { Oak: 12, … } ] }', ret: true },
+    { from: 'l', to: 'p', label: 'cards (name, image, selected price) + facet counts', ret: true },
+    { from: 'p', to: 's', label: 'HTML: product grid, filters with counts, pagination', ret: true },
+  ],
+});
+
+F.pricesel = () => svg(670, 200, [
+  { box: [10, 10, 220, 180], title: '', k: 'ct' },
+  { text: 'variant.prices  (all of them)', x: 120, y: 28, w: 700, size: 10.5, c: '#3b5bdb' },
+  { box: [24, 44, 192, 28], title: 'USD · country US · 1999', k: 'next', ts: 9.5, mono: true, sw: 2 },
+  { box: [24, 78, 192, 28], title: 'USD · any country · 2099', k: 'ghost', ts: 9.5, mono: true },
+  { box: [24, 112, 192, 28], title: 'EUR · country DE · 1899', k: 'ghost', ts: 9.5, mono: true },
+  { box: [24, 146, 192, 28], title: 'GBP · country GB · 1699', k: 'ghost', ts: 9.5, mono: true },
+  { box: [262, 62, 150, 76], title: 'Price selection', sub: 'priceCurrency = USD\npriceCountry = US\n(+ product discounts)', k: 'ct', ss: 9 },
+  { box: [444, 44, 216, 68], title: 'variant.price', sub: 'value: 1999 USD (2 digits)\ndiscounted: 1599 (if a discount)', k: 'ct', ss: 9 },
+  { box: [444, 128, 216, 56], title: 'formatMoney()  →  $15.99', sub: 'shown with $19.99 struck through', k: 'next' },
+  { arrow: [[230, 100], [262, 100]], c: '#3b5bdb' },
+  { arrow: [[412, 88], [444, 78]], c: '#3b5bdb' },
+  { arrow: [[552, 112], [552, 128]] },
+]);
+
+F.product = () => svg(670, 230, [
+  { box: [10, 10, 180, 210], title: '', k: 'ct' },
+  { text: 'Product (example)', x: 100, y: 28, w: 700, size: 10.5, c: '#3b5bdb' },
+  { text: 'name["en-US"]: "Oak Chair"\nslug["en-US"]: "oak-chair"\ndescription\ncategories: [Chairs]\nproductType: Furniture\n\n3 variants →', x: 100, y: 116, size: 9, mono: true, c: '#3f3f46', lh: 15 },
+  { box: [220, 10, 150, 64], title: 'Variant 1 (master)', sub: 'SKU OC-NAT\ncolor: Natural · ✓ 12 in stock', k: 'ct', ss: 8.5 },
+  { box: [220, 84, 150, 64], title: 'Variant 2', sub: 'SKU OC-BLK\ncolor: Black · ✓ 3 in stock', k: 'ct', ss: 8.5 },
+  { box: [220, 158, 150, 64], title: 'Variant 3', sub: 'SKU OC-WAL\ncolor: Walnut · ✗ out of stock', k: 'ct', ss: 8.5 },
+  { arrow: [[190, 160], [205, 160], [205, 42], [220, 42]] },
+  { arrow: [[205, 116], [220, 116]] },
+  { arrow: [[205, 160], [205, 190], [220, 190]] },
+  { box: [410, 10, 250, 210], title: '', k: 'next', sw: 2 },
+  { text: 'Product page /p/oak-chair', x: 535, y: 28, w: 700, size: 10.5 },
+  { box: [426, 44, 220, 40], title: 'Images · name · description', k: 'ghost', ts: 9.5 },
+  { box: [426, 92, 220, 40], title: 'Color:  [Natural]  [Black]  [Walnut]', k: 'ghost', ts: 9.5 },
+  { box: [426, 140, 220, 30], title: '$19.99  ·  In stock', k: 'ok', ts: 10 },
+  { box: [426, 178, 220, 30], title: 'Add to cart  (SKU OC-BLK)', k: 'next', ts: 10 },
+  { arrow: [[370, 116], [426, 112]], c: '#3b5bdb', label: 'attributes\n→ picker', at: [396, 96] },
+]);
+
+F.seqProduct = () => seq({
+  actors: [
+    { id: 's', label: 'Shopper', k: 'browser' },
+    { id: 'p', label: '/p/[slug] page', sub: 'Server Component', k: 'next' },
+    { id: 'c', label: 'commercetools', sub: 'Product Projections', k: 'ct' },
+  ],
+  steps: [
+    { from: 's', to: 'p', label: 'GET /p/oak-chair?sku=OC-BLK' },
+    { from: 'p', to: 'c', label: 'GET /product-projections?where=slug(en-US="oak-chair")\n&priceCurrency=USD&priceCountry=US', c: '#3b5bdb', mono: true },
+    { from: 'c', to: 'p', label: 'the current (published) projection: all variants, prices, availability', ret: true },
+    { from: 'p', to: 'p', label: 'pick variant by ?sku (or master)\nbuild picker from attributes' },
+    { from: 'p', to: 's', label: 'HTML with price, stock and "Add to cart"', ret: true },
+  ],
+});
+
+F.seqCart = () => seq({
+  actors: [
+    { id: 's', label: 'Shopper', k: 'browser' },
+    { id: 'a', label: 'Server Action', sub: 'addToCart()', k: 'next' },
+    { id: 'c', label: 'commercetools', sub: 'Carts', k: 'ct' },
+    { id: 'e', label: 'Our API Extension', sub: '/api/extensions/cart-check', k: 'next' },
+  ],
+  steps: [
+    { from: 's', to: 'a', label: 'click "Add to cart" (SKU, qty 1)' },
+    { div: 'First time only: no cartId in the cookie' },
+    { from: 'a', to: 'c', label: 'POST /carts { currency: USD, country: US }', c: '#3b5bdb' },
+    { from: 'c', to: 'e', label: 'POST { action: "Create", resource: cart }', c: '#3b5bdb', dash: true },
+    { from: 'e', to: 'c', label: '200 { actions: [] }', ret: true },
+    { from: 'c', to: 'a', label: 'cart (version 1)', ret: true },
+    { from: 'a', to: 'a', label: 'save cartId in the\nencrypted cookie' },
+    { div: 'Every add / change / remove' },
+    { from: 'a', to: 'c', label: 'POST /carts/{id} { version: 1, actions: [ addLineItem { sku, quantity } ] }', c: '#3b5bdb' },
+    { from: 'c', to: 'e', label: 'POST { action: "Update", resource: cart (with the change) }', c: '#3b5bdb' },
+    { from: 'e', to: 'c', label: '200 { actions: [] }: all quantities ≤ 10', ret: true },
+    { from: 'c', to: 'a', label: 'cart (version 2): saved', ret: true },
+    { from: 'a', to: 's', label: 'refresh: badge shows 1 item', ret: true },
+  ],
+});
+
+F.seq409 = () => seq({
+  actors: [
+    { id: 'a', label: 'Tab A', sub: 'via our server', k: 'browser' },
+    { id: 'b', label: 'Tab B', sub: 'via our server', k: 'browser' },
+    { id: 'c', label: 'commercetools', sub: 'cart is at version 5', k: 'ct' },
+  ],
+  steps: [
+    { from: 'a', to: 'c', label: 'update { version: 5, changeLineItemQuantity → 2 }' },
+    { from: 'c', to: 'a', label: '200: cart is now version 6', ret: true },
+    { from: 'b', to: 'c', label: 'update { version: 5, removeLineItem }   (B still had version 5)' },
+    { from: 'c', to: 'b', label: '409 ConcurrentModification (currentVersion: 6)', c: '#c92a2a' },
+    { from: 'b', to: 'c', label: 'reload the cart (GET) → version 6', c: '#52525b' },
+    { from: 'b', to: 'c', label: 'retry once { version: 6, removeLineItem }' },
+    { from: 'c', to: 'b', label: '200: version 7 (both changes kept)', ret: true },
+  ],
+});
+
+F.discounts = () => svg(670, 250, [
+  { text: 'PRODUCT DISCOUNT: changes the price', x: 10, y: 14, a: 'start', w: 700, size: 9.5, c: '#3b5bdb' },
+  { box: [10, 26, 140, 58], title: 'You (MC)', sub: 'create Product Discount\npredicate: one SKU, 20%', k: 'mc', ss: 8.5 },
+  { box: [180, 26, 140, 58], title: 'Price selection', sub: 'price.value 1999\nprice.discounted 1599', k: 'ct', ss: 8.5 },
+  { box: [350, 26, 140, 58], title: 'Shop & product page', sub: '$19.99  →  $15.99', k: 'next', ss: 9 },
+  { box: [520, 26, 140, 58], title: 'In the cart', sub: 'line item uses\nthe discounted price', k: 'ct', ss: 8.5 },
+  { arrow: [[150, 55], [180, 55]], c: '#e8590c' },
+  { arrow: [[320, 55], [350, 55]], c: '#3b5bdb' },
+  { arrow: [[490, 55], [520, 55]] },
+  { line: [10, 112, 660, 112], c: '#e4e4e7' },
+  { text: 'CART DISCOUNT + CODE: changes the cart total', x: 10, y: 132, a: 'start', w: 700, size: 9.5, c: '#7048e8' },
+  { box: [10, 146, 140, 62], title: 'You (MC)', sub: 'Cart Discount "10% off"\nrequires a code\n+ Discount Code WINTER10', k: 'mc', ss: 8.5 },
+  { box: [180, 146, 140, 62], title: 'Shopper', sub: 'types WINTER10\non /cart', k: 'browser', ss: 8.5 },
+  { box: [350, 146, 140, 62], title: 'Server Action', sub: 'addDiscountCode\n{ code: "WINTER10" }', k: 'next', ss: 8.5, mono: false },
+  { box: [520, 146, 140, 62], title: 'Cart', sub: 'discountOnTotalPrice\ntotal −10%', k: 'ct2', ss: 8.5 },
+  { arrow: [[150, 177], [180, 177]], c: '#e8590c', dash: true },
+  { arrow: [[320, 177], [350, 177]] },
+  { arrow: [[490, 177], [520, 177]], c: '#3b5bdb' },
+  { text: 'unknown code → 400 → "This code isn\'t valid"', x: 660, y: 226, size: 9, c: '#c92a2a', a: 'end' },
+]);
+
+F.seqLogin = () => seq({
+  actors: [
+    { id: 's', label: 'Shopper (guest)', sub: 'cookie: cartId=G', k: 'browser' },
+    { id: 'a', label: 'Server Action', sub: 'signIn()', k: 'next' },
+    { id: 'c', label: 'commercetools', sub: 'Customers + Carts', k: 'ct' },
+  ],
+  steps: [
+    { from: 's', to: 'a', label: 'submit email + password (checked with zod)' },
+    { from: 'a', to: 'c', label: 'POST /login { email, password,\nanonymousCart: { typeId: "cart", id: G } }', c: '#3b5bdb' },
+    { note: 'commercetools merges guest cart G into the customer\'s active cart (or adopts G if they have none)', over: ['c'] },
+    { from: 'c', to: 'a', label: '{ customer, cart: C (owned by the customer) }', ret: true },
+    { from: 'a', to: 'a', label: 'cookie: customerId, cartId = C' },
+    { from: 'a', to: 's', label: 'redirect: same items, now in the customer\'s cart', ret: true },
+    { from: 'c', to: 'a', label: 'wrong password → 400 InvalidCredentials → show a message', c: '#c92a2a', ret: true },
+  ],
+});
+
+F.merge = () => svg(670, 130, [
+  { box: [10, 14, 170, 100], title: '', k: 'browser' },
+  { text: 'Guest cart G', x: 95, y: 32, w: 700, size: 10.5 },
+  { text: '1 × Oak Chair (Black)\n1 × Linen Cushion', x: 95, y: 72, size: 9.5, c: '#3f3f46', lh: 16 },
+  { text: '+', x: 205, y: 64, size: 22, w: 700, c: '#71717a' },
+  { box: [230, 14, 170, 100], title: '', k: 'ct2' },
+  { text: 'Customer\'s active cart', x: 315, y: 32, w: 700, size: 10.5 },
+  { text: '1 × Table Lamp', x: 315, y: 72, size: 9.5, c: '#3f3f46' },
+  { arrow: [[400, 64], [470, 64]], c: '#3b5bdb', label: 'login\n(merge)', at: [435, 64] },
+  { box: [470, 14, 190, 100], title: '', k: 'ct2', sw: 2 },
+  { text: 'Customer\'s cart C', x: 565, y: 32, w: 700, size: 10.5 },
+  { text: '1 × Table Lamp\n1 × Oak Chair (Black)\n1 × Linen Cushion', x: 565, y: 76, size: 9.5, c: '#3f3f46', lh: 16 },
+]);
+
+F.checkout = () => svg(670, 300, [
+  { box: [10, 20, 120, 60], title: 'Cart', sub: 'cartState: Active\nitems + discount', k: 'ct2' },
+  { box: [160, 10, 150, 80], title: '1 · Address', sub: 'form (zod)\nsetShippingAddress\nsetBillingAddress', k: 'next', ss: 8.8 },
+  { box: [340, 10, 150, 80], title: '2 · Shipping', sub: 'shippingMethods()\n.matchingCart()\nsetShippingMethod', k: 'next', ss: 8.8 },
+  { box: [520, 10, 140, 80], title: '3 · Payment (mock)', sub: 'create Payment\nAuthorization: Success\naddPayment', k: 'next', ss: 8.8 },
+  { arrow: [[130, 50], [160, 50]] },
+  { arrow: [[310, 50], [340, 50]] },
+  { arrow: [[490, 50], [520, 50]] },
+  { box: [160, 104, 150, 44], title: 'commercetools adds', sub: 'taxedPrice (per Tax Category)', k: 'ct', ss: 8.5 },
+  { box: [340, 104, 150, 44], title: 'commercetools adds', sub: 'shipping cost (per Zone)', k: 'ct', ss: 8.5 },
+  { box: [520, 104, 140, 44], title: 'commercetools adds', sub: 'paymentInfo on cart', k: 'ct', ss: 8.5 },
+  { arrow: [[235, 90], [235, 104]], c: '#3b5bdb' },
+  { arrow: [[415, 90], [415, 104]], c: '#3b5bdb' },
+  { arrow: [[590, 90], [590, 104]], c: '#3b5bdb' },
+  { box: [380, 180, 280, 58], title: '4 · Place order', sub: 'POST /orders { cart: { id }, version }', k: 'next', sw: 2, ss: 9, mono: false },
+  { arrow: [[590, 148], [590, 180]] },
+  { box: [10, 180, 110, 50], title: 'Order', sub: 'orderState: Open', k: 'ct3' },
+  { box: [130, 180, 110, 50], title: 'Cart', sub: 'cartState: Ordered', k: 'ct2' },
+  { box: [250, 180, 110, 50], title: 'Message', sub: 'OrderCreated', k: 'ct3' },
+  { arrow: [[380, 209], [362, 209]], c: '#3b5bdb' }, { text: 'creates', x: 300, y: 243, size: 8.5, c: '#3b5bdb' },
+  { line: [370, 209, 370, 250], c: '#3b5bdb' },
+  { raw: '<path d="M370,250 L65,250 L65,232" fill="none" stroke="#3b5bdb" stroke-width="1.4" marker-end="url(#m1)"/><path d="M185,250 L185,232" fill="none" stroke="#3b5bdb" stroke-width="1.4" marker-end="url(#m1)"/>' },
+  { box: [10, 262, 650, 32], title: 'Then: clear the cart cookie → redirect to /order/[id] (thank-you page) → it appears in /account/orders and the Merchant Center', k: 'ghost', ts: 9.5 },
+]);
+
+F.seqOrder = () => seq({
+  actors: [
+    { id: 's', label: 'Shopper', k: 'browser' },
+    { id: 'a', label: 'Server Action', sub: 'placeOrder()', k: 'next' },
+    { id: 'c', label: 'commercetools', sub: 'Payments + Orders', k: 'ct' },
+  ],
+  steps: [
+    { from: 's', to: 'a', label: 'click "Pay" (test card, nothing charged)' },
+    { from: 'a', to: 'c', label: 'POST /payments { amountPlanned: cart total,\ntransactions: [ { type: Authorization, state: Success } ] }', c: '#3b5bdb' },
+    { from: 'c', to: 'a', label: 'payment P', ret: true },
+    { from: 'a', to: 'c', label: 'POST /carts/{id} { version, actions: [ addPayment { payment: P } ] }', c: '#3b5bdb' },
+    { from: 'c', to: 'a', label: 'cart (version n)', ret: true },
+    { from: 'a', to: 'c', label: 'POST /orders { cart: { typeId: "cart", id }, version: n }', c: '#3b5bdb' },
+    { note: 'order created · cart → Ordered · OrderCreated message recorded', over: ['c'], k: 'ok' },
+    { from: 'c', to: 'a', label: 'order { id, orderNumber, orderState: Open }', ret: true },
+    { from: 'a', to: 's', label: 'clear cartId cookie → redirect to /order/{id}', ret: true },
+  ],
+});
+
+function chain(y, label, k, states, extra = []) {
+  const items = [{ text: label, x: 10, y: y + 15, a: 'start', w: 700, size: 10, c: K[k].s }];
+  let x = 130;
+  states.forEach((s, i) => {
+    const w = s.w || 104;
+    items.push({ pill: [x, y, w, 30], title: s.t, k, ghost: s.g });
+    if (i < states.length - 1 && !states[i + 1].skipArrow) items.push({ arrow: [[x + w, y + 15], [x + w + 22, y + 15]], c: s.g || states[i + 1].g ? '#a1a1aa' : '#52525b', dash: !!states[i + 1].g, label: s.by, ls: 8, at: [x + w + 11, y - 6] });
+    x += w + 22;
+  });
+  return items.concat(extra);
+}
+F.states = () => svg(670, 330, [
+  ...chain(10, 'Cart', 'ct2', [{ t: 'Active' }, { t: 'Ordered' }, { t: 'Merged', g: true, skipArrow: true }, { t: 'Frozen', g: true, skipArrow: true }]),
+  { text: 'orders.post', x: 245, y: 4, size: 8, c: '#3f3f46' },
+  { text: 'Merged = a guest cart after sign-in', x: 438, y: 52, size: 8, c: '#868e96' },
+  ...chain(80, 'Order', 'ct3', [{ t: 'Open', by: 'you (MC)' }, { t: 'Confirmed', by: 'you (MC)' }, { t: 'Complete', g: true }, { t: 'Cancelled', g: true, skipArrow: true }]),
+  ...chain(150, 'Shipment', 'ct', [{ t: 'Pending', g: true }, { t: 'Ready', g: true }, { t: 'Shipped', by: '' }, { t: 'Delivered', g: true }]),
+  { text: 'we set Shipped in the MC (from any state)', x: 380, y: 196, size: 8.5, c: '#3b5bdb' },
+  ...chain(220, 'Payment\ntransaction', 'mc', [{ t: 'Initial', g: true }, { t: 'Pending', g: true }, { t: 'Success' }, { t: 'Failure', g: true, skipArrow: true }]),
+  { text: 'our mock writes Success directly', x: 380, y: 266, size: 8.5, c: '#e8590c' },
+  { box: [130, 288, 530, 34], title: 'The order also has paymentState (BalanceDue · Pending · Paid · Failed · CreditOwed); we don\'t change it in this build.', k: 'ghost', ts: 9 },
+]);
+
+F.integration = () => svg(670, 230, [
+  { group: [6, 6, 214, 218], title: 'API Extension  (synchronous)', k: 'ct', fill: '#f8faff' },
+  { box: [20, 34, 186, 34], title: 'Cart update request', k: 'next', ts: 10 },
+  { box: [20, 90, 186, 44], title: 'commercetools calls our URL', sub: 'and waits (≤ 2 s)', k: 'ct', ts: 10 },
+  { box: [20, 156, 88, 54], title: '200', sub: 'save\n(+ actions)', k: 'ok', ts: 10 },
+  { box: [118, 156, 88, 54], title: '400', sub: 'reject,\nsave nothing', k: 'err', ts: 10 },
+  { arrow: [[113, 68], [113, 90]] }, { arrow: [[80, 134], [64, 156]], c: '#2b8a3e' }, { arrow: [[146, 134], [162, 156]], c: '#c92a2a' },
+
+  { group: [228, 6, 214, 218], title: 'Messages  (pull, after)', k: 'ct3', fill: '#f7fcf8' },
+  { box: [242, 34, 186, 34], title: 'Order created (saved)', k: 'ct', ts: 10 },
+  { box: [242, 90, 186, 44], title: 'Message stored', sub: 'OrderCreated · kept 15 days', k: 'ct3', ts: 10 },
+  { box: [242, 156, 186, 54], title: 'We ask when we want', sub: 'GET /messages?where=\ntype="OrderCreated"', k: 'next', ts: 10, ss: 8.5 },
+  { arrow: [[335, 68], [335, 90]] }, { arrow: [[335, 156], [335, 134]], c: '#2b8a3e' },
+
+  { group: [450, 6, 214, 218], title: 'Subscription  (push, after)', k: 'ghost', dash: true },
+  { box: [464, 34, 186, 34], title: 'Order created (saved)', k: 'ct', ts: 10 },
+  { box: [464, 90, 186, 44], title: 'Sent to a cloud queue', sub: 'Pub/Sub · SQS · SNS · …', k: 'ghost', ts: 10 },
+  { box: [464, 156, 186, 54], title: 'Queue pushes to us', sub: 'e.g. /api/events\n(stretch goal)', k: 'ghost', ts: 10 },
+  { arrow: [[557, 68], [557, 90]], c: '#a1a1aa' }, { arrow: [[557, 134], [557, 156]], c: '#a1a1aa' },
+]);
+
+F.seqExtension = () => seq({
+  actors: [
+    { id: 'a', label: 'Server Action', sub: 'changeQuantity(11)', k: 'next' },
+    { id: 'c', label: 'commercetools', sub: 'Carts', k: 'ct' },
+    { id: 'e', label: 'cart-check', sub: 'Route Handler', k: 'next' },
+  ],
+  steps: [
+    { from: 'a', to: 'c', label: 'POST /carts/{id} { version: 7, actions: [ changeLineItemQuantity → 11 ] }', c: '#3b5bdb' },
+    { from: 'c', to: 'e', label: 'POST  Authorization: Bearer <EXTENSION_SECRET>\n{ action: "Update", resource: { typeId: "cart", obj: cart with qty 11 } }', c: '#3b5bdb' },
+    { from: 'e', to: 'e', label: '1. header matches the secret?\n2. any lineItem.quantity > 10?' },
+    { from: 'e', to: 'c', label: '400 { errors: [ { code: "InvalidInput", message: "Max 10 per item" } ] }', c: '#c92a2a', ret: true },
+    { note: 'commercetools discards the change: the cart stays at version 7', over: ['c'], k: 'err' },
+    { from: 'c', to: 'a', label: '400 { errors: [ InvalidInput "Max 10 per item" ] }', c: '#c92a2a', ret: true },
+    { from: 'a', to: 'a', label: 'show the message under the line item' },
+  ],
+});
+
+F.messages = () => svg(670, 170, [
+  { box: [10, 20, 130, 56], title: 'orders.post', sub: 'from checkout', k: 'next' },
+  { box: [170, 10, 200, 76], title: 'commercetools', sub: 'Order saved\n+ Message recorded\n(only if Messages are ON)', k: 'ct', ss: 9 },
+  { box: [400, 10, 260, 76], title: 'Message (example)', sub: 'type: "OrderCreated" · sequenceNumber: 1\nresource: { typeId: "order", id }\norder: { orderNumber, totalPrice, … }', k: 'ct3', ss: 8.5, mono: true },
+  { arrow: [[140, 48], [170, 48]], c: '#3b5bdb' },
+  { arrow: [[370, 48], [400, 48]], c: '#2b8a3e' },
+  { box: [10, 108, 130, 50], title: 'You (admin)', sub: 'enter ADMIN_TOKEN', k: 'you' },
+  { box: [170, 108, 200, 50], title: '/admin/events', sub: 'lib/ct/messages.ts', k: 'next', mono: false },
+  { box: [400, 108, 260, 50], title: 'GET /messages', sub: '?where=type="OrderCreated"\n&sort=createdAt desc', k: 'ct', ss: 8.5, mono: true },
+  { arrow: [[140, 133], [170, 133]] },
+  { arrow: [[370, 133], [400, 133]], c: '#3b5bdb', both: true },
+  { text: 'shows: order number · total · time (no customer data)', x: 270, y: 166, size: 8.5, c: '#52525b' },
+]);
+
+F.mc = () => svg(670, 220, [
+  { box: [10, 70, 120, 60], title: 'You (admin)', sub: 'browser', k: 'you' },
+  { box: [160, 60, 150, 80], title: 'Merchant Center', sub: 'Products · Discounts\nOrders · Customers\nSettings · API clients', k: 'mc', ss: 9 },
+  { group: [340, 10, 180, 200], title: 'commercetools project', k: 'ct', fill: '#f8faff' },
+  { box: [356, 40, 148, 46], title: 'Product (staged)', sub: 'your unpublished edit', k: 'ghost', ss: 8.5 },
+  { box: [356, 106, 148, 46], title: 'Product (current)', sub: 'what shoppers see', k: 'ct', ss: 8.5 },
+  { box: [356, 160, 148, 40], title: 'Orders · Discounts · Stock', k: 'ct', ts: 9.5 },
+  { box: [550, 70, 110, 60], title: 'ShopLite', sub: 'storefront-bff\n(reads current)', k: 'next', ss: 8.5 },
+  { arrow: [[130, 100], [160, 100]] },
+  { arrow: [[310, 80], [356, 63]], c: '#e8590c', label: 'edit', at: [333, 64] },
+  { arrow: [[430, 86], [430, 106]], c: '#e8590c', label: 'Publish', at: [462, 96] },
+  { arrow: [[310, 120], [356, 178]], c: '#e8590c' },
+  { arrow: [[504, 129], [550, 110]], c: '#3b5bdb', both: true },
+  { arrow: [[504, 180], [580, 180], [580, 130]], c: '#3b5bdb', both: true },
+]);
+
+F.delivery = () => svg(670, 284, [
+  { group: [6, 6, 180, 252], title: 'Your Mac', k: 'you' },
+  { box: [16, 30, 160, 46], title: 'Code (VS Code)', sub: 'app · lib · scripts', k: 'next' },
+  { box: [16, 84, 160, 46], title: '.env.local', sub: 'all secrets · never committed', k: 'err', ss: 8.5 },
+  { box: [16, 138, 160, 54], title: 'scripts/', sub: 'admin client: setup-project,\nregister/delete-extension', k: 'ext', ss: 8.5 },
+  { box: [16, 202, 160, 44], title: 'pnpm dev', sub: 'localhost:3000', k: 'ghost' },
+  { box: [222, 30, 100, 46], title: 'GitHub', sub: 'Salik-07/shoplite', k: 'ext', ss: 8.5 },
+  { text: 'Vercel', x: 439, y: 16, w: 700, size: 11 },
+  { box: [370, 30, 138, 40], title: 'Build', sub: 'pnpm build', k: 'ext', ss: 8.5 },
+  { box: [370, 84, 138, 76], title: 'Production', sub: 'shoplite-five.vercel.app\nCDN + functions (iad1)\n+ env variables', k: 'next', sw: 2, ss: 8.5 },
+  { box: [552, 84, 112, 76], title: 'commercetools', sub: 'us-central1.gcp', k: 'ct', ss: 8.5 },
+  { box: [370, 206, 138, 42], title: 'Shopper', sub: 'browser', k: 'browser' },
+  { arrow: [[176, 53], [222, 53]] }, { text: 'push', x: 204, y: 44, size: 8.5, c: '#3f3f46' },
+  { arrow: [[322, 53], [370, 50]] }, { text: 'deploy', x: 346, y: 40, size: 8.5, c: '#3f3f46' },
+  { arrow: [[439, 70], [439, 84]] },
+  { arrow: [[508, 108], [552, 108]], both: true, c: '#3b5bdb' }, { text: 'APIs', x: 530, y: 98, size: 8.5, c: '#3b5bdb' },
+  { arrow: [[552, 140], [510, 140]], dash: true, c: '#3b5bdb' }, { text: 'extension', x: 530, y: 151, size: 8, c: '#3b5bdb' },
+  { arrow: [[439, 206], [439, 160]], both: true }, { text: 'HTTPS', x: 462, y: 184, size: 8.5, c: '#3f3f46' },
+  { arrow: [[176, 165], [200, 165], [200, 270], [608, 270], [608, 160]], c: '#3b5bdb', label: 'one-time setup (admin client): turn on Search + Messages, register the extension', ls: 8.5, at: [404, 270] },
+]);
+
+F.journey = () => {
+  const steps = [
+    ['Search &\nfilter', 'Product\nSearch'], ['Product\npage', 'Product\nProjections'], ['Add to\ncart', 'Carts +\nExtension'],
+    ['WINTER10', 'Cart\nDiscount'], ['Sign in', 'Customers\n(merge)'], ['Checkout', 'Shipping ·\nTax · Payment'],
+    ['Order\nplaced', 'Orders +\nMessage'], ['Shipped', 'Merchant\nCenter'],
+  ];
+  const items = []; const w = 72, gap = 10;
+  steps.forEach(([a, b], i) => {
+    const x = 6 + i * (w + gap);
+    items.push({ raw: `<circle cx="${x + w / 2}" cy="14" r="10" fill="#3b5bdb"/>` });
+    items.push({ text: String(i + 1), x: x + w / 2, y: 14.5, size: 10, w: 700, c: '#fff' });
+    items.push({ box: [x, 32, w, 46], title: a, k: i === 7 ? 'mc' : 'browser', ts: 9.5 });
+    items.push({ box: [x, 92, w, 46], title: b, k: i === 7 ? 'mc' : 'ct', ts: 9 });
+    items.push({ arrow: [[x + w / 2, 78], [x + w / 2, 92]], c: '#3b5bdb' });
+    if (i < steps.length - 1) items.push({ arrow: [[x + w, 55], [x + w + gap, 55]] });
+  });
+  items.push({ text: 'shopper / admin sees', x: 335, y: 152, size: 8.5, c: '#52525b' });
+  return svg(670, 160, items);
+};
+
+document.querySelectorAll('[data-fig]').forEach(el => {
+  const f = F[el.dataset.fig];
+  el.innerHTML = f ? f() : `<p style="color:red">missing figure ${el.dataset.fig}</p>`;
+  const next = el.nextElementSibling; // keep the caption on the same page as its figure
+  if (next && next.classList.contains('cap')) el.appendChild(next);
+});
+</script>
+</body>
+</html>
