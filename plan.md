@@ -1,0 +1,307 @@
+# ShopLite — commercetools 3-Day Build: Progress Tracker
+
+**Goal:** A small online **home goods** store (ShopLite) that runs entirely on commercetools. It's a custom Next.js (App Router) + TypeScript app whose server side is the BFF, so commercetools credentials never reach the browser. It's done when the [Done checklist](#done-checklist) passes on the Vercel URL.
+
+**Source plan:** [docs/commercetools-3-day-build-plan.pdf](docs/commercetools-3-day-build-plan.pdf)
+
+**Legend:** `[ ]` todo · `[~]` in progress · `[x]` done · `[-]` skipped · ⚙️ = changed from the PDF (see Decisions)
+
+**How we work:** Claude writes the code and explains the commercetools concept behind each step; you review and test. Claude ticks the boxes and adds to the progress log.
+
+> **Current focus:** You: Day 0 accounts (commercetools trial: waiting on which email to use). Claude: the Day 1 skeleton is built; waiting on credentials, a Git identity and GitHub/Vercel.
+
+---
+
+## Tech stack
+
+One Next.js app in TypeScript. Its server side is the BFF, so commercetools credentials never reach the browser.
+
+| Layer | Choice | Why |
+|---|---|---|
+| Framework | Next.js (App Router) + TypeScript | Pages, server code and API routes in one project |
+| UI | Tailwind CSS + shadcn/ui | Clean pages fast, without writing much CSS |
+| commercetools client | `@commercetools/platform-sdk` + `@commercetools/ts-client` | Official typed SDK; handles OAuth tokens |
+| BFF layer | Server Components, Server Actions, Route Handlers | All commercetools calls run on the server |
+| Session | httpOnly cookies via `iron-session` (cart ID, customer ID) | Keeps the cart across page loads; simple sign-in state |
+| Validation | Zod | Checks form input (address, sign-up) before calling the API |
+| Search | commercetools Product Search API | Built-in search, facets and filters; no extra search service |
+| Payment | Mock payment service writing to the Payments API | Teaches the Payment model without a payment provider account (Stripe test mode is a stretch goal) |
+| API Extension host | A Route Handler in the same app, on the ⚙️ Vercel prod URL (ngrok only for local debugging) | commercetools needs a public HTTPS URL |
+| Event queue | Google Cloud Pub/Sub (free tier), pushing to a Route Handler | Receives the OrderCreated message |
+| Hosting | Vercel (free Hobby plan) | One-command deploys of a Next.js app |
+| Admin | commercetools Merchant Center | Manage products, prices, discounts, orders |
+| API testing | Postman or Bruno | Try calls before we code them |
+| Tests | ⚙️ Vitest | Unit tests for `money.ts` and the cart-check handler |
+| Tooling | Node.js LTS, pnpm, Git + GitHub | Standard setup |
+
+### Folder structure
+All commercetools calls live in `lib/ct/`, so pages never talk to the SDK directly.
+
+```
+shoplite/
+├─ app/
+│  ├─ page.tsx                       home: featured categories
+│  ├─ shop/page.tsx                  shop page: search, filters, grid
+│  ├─ p/[slug]/page.tsx              product page
+│  ├─ cart/page.tsx                  cart + discount code
+│  ├─ checkout/page.tsx              address, shipping, payment
+│  ├─ order/[id]/page.tsx            order confirmation
+│  ├─ login/ register/ account/      customer pages (account/orders inside)
+│  └─ api/
+│     ├─ extensions/cart-check/route.ts   API Extension endpoint
+│     └─ events/route.ts                  Pub/Sub push endpoint
+├─ lib/
+│  ├─ ct/
+│  │  ├─ client.ts     SDK client (server only)
+│  │  ├─ products.ts   search, product by slug, categories
+│  │  ├─ cart.ts       create, add/remove, discount code
+│  │  ├─ customer.ts   sign up, sign in
+│  │  ├─ checkout.ts   address, shipping, payment, order
+│  │  └─ money.ts      centAmount formatting
+│  └─ session.ts       iron-session cookie helpers
+├─ components/         ProductCard, Filters, CartLine, …
+├─ scripts/
+│  ├─ enable-search.ts
+│  ├─ register-extension.ts
+│  ├─ register-subscription.ts
+│  └─ delete-extension.ts   ⚙️
+├─ docs/               ⚙️ the source PDF
+├─ plan.md
+├─ CLAUDE.md           ⚙️ (Day 1)
+└─ .env.local
+```
+
+---
+
+## Decisions & adjustments
+
+| # | Decision | Why |
+|---|----------|-----|
+| 1 | ⚙️ **ShopLite is a home goods store, not clothing** (decided 2026-12-07). It uses the B2C Lifestyle & Home sample data as it is. The nav uses the sample data's top-level categories (e.g. furniture, kitchen, decor) instead of Women/Men. The "size" filter becomes whatever variant attributes the products really have (e.g. color/finish/material). The done-checklist search term becomes a home item (e.g. "chair"). | Importing a clothing catalog would cost ~2–3 h and teach nothing new (the Import API is a stretch goal). The commercetools concepts are the same either way. |
+| 2 | ⚙️ **Deploy to Vercel on Day 1** and keep production deploys going after that. The API Extension and Pub/Sub push point at the **production** URL; ngrok is only for local debugging. | Takes the risk out of Day 3. Vercel preview URLs are behind deployment protection by default, so commercetools can't call them. |
+| 3 | ⚙️ **Create the app in this folder** (`pnpm create next-app .`), with the PDF moved to `docs/`. | Avoids a nested `shoplite/shoplite`. |
+| 4 | ⚙️ **Add the `view_messages` scope** to the `storefront-bff` client. | The Messages API fallback for order events then works without the admin client. |
+| 5 | ⚙️ **Day 0 data check:** the chosen country/currency must have prices, a shipping zone and a tax rate. | Otherwise prices are missing and `matchingCart()` returns no shipping methods. |
+| 6 | ⚙️ **Cookies are written only in Server Actions / Route Handlers.** | Next.js App Router rule: Server Components can't set cookies. |
+| 7 | ⚙️ **The Pub/Sub push URL carries a secret token** (`EVENTS_TOKEN`), and the handler base64-decodes `message.data`. | Stops anyone else from posting fake events. |
+| 8 | ⚙️ **The API Extension handler stays tiny** (no dependencies). There's a `scripts/delete-extension.ts` for debugging. | commercetools gives the extension about 2 s, and Vercel cold starts eat into that. If it fails, every cart call fails. |
+| 9 | ⚙️ **Light tests with Vitest:** `money.ts` and the cart-check handler. | Cheap safety net on the two pieces of pure logic. |
+
+**Project settings (fill in on Day 0):**
+- Region: `us-central1.gcp` (GCP, Americas; Vercel functions stay on the default `iad1`)  · Project key: `__________`
+- Locale: `__________`  · Country: `__________`  · Currency: `__________`
+- Vercel prod URL: `__________`  · GCP project: `__________`
+- Done-checklist search term: `__________`  · Facet attributes: `__________`
+
+---
+
+## Day 0 — Before you start (~1 h)
+
+You do steps 1–3 and 6–8 yourself. Claude can do steps 4–5 with scripts once `.env.local` exists, and does step 9 with you on Day 1. The Merchant Center's labels change sometimes: if a screen doesn't match, tell Claude what you see.
+
+### 1. Start the free trial (~10 min)
+- [ ] Sign up on the commercetools free trial page. You'll land in the **Merchant Center** (the admin website).
+- [ ] **Pick a region.** It goes into every API URL and **can't be changed later**. Pick one near you:
+  - Europe → `europe-west1.gcp`
+  - North America → `us-central1.gcp`
+- *Why it matters:* we'll put Vercel's server region near it, because commercetools only waits about 2 s for our API Extension.
+- *Note:* the trial lasts **60 days**. After that the API stops working, so the code lives in Git.
+
+### 2. Create the project with sample data (~10 min)
+- [ ] Choose a **project key**, e.g. `shoplite-dev`. It's lowercase and **permanent**.
+- [ ] When asked about sample data, choose **B2C: Lifestyle and Home** (products, categories, prices, shipping methods, taxes, customers).
+- [ ] Wait until products show up under **Products**. Loading can take a few minutes.
+
+### 3. Note the project settings (~5 min)
+- [ ] In **Settings → Project settings**, look at the languages, countries and currencies.
+- [ ] Pick **one of each** and write it in the Project settings table above. Probably `en-US` / `US` / `USD`; if not, take what the sample data uses most (e.g. `en-GB` / `DE` / `EUR`).
+
+### 4. ⚙️ Check the data covers that country (~5 min, or Claude scripts it)
+- [ ] Open any product → **Variants → Prices**: there's a price in your currency for that country (or for all countries).
+- [ ] **Settings → Project settings**: a **Zone** includes your country, and **Shipping methods** and **Tax categories** cover it.
+- *Why it matters:* without this, products show no price and checkout finds no shipping methods.
+
+### 5. Turn on Product Search (~2 min, or Claude scripts it)
+- [ ] If **Settings → Project settings → Storefront search** exists, switch it on.
+- [ ] Otherwise, Claude runs `scripts/enable-search.ts` on Day 1 with the admin client: `{"action":"changeProductSearchIndexingEnabled","enabled":true,"mode":"ProductsSearch"}`.
+
+### 6. Create the two API clients (~10 min)
+Go to **Settings → Developer settings → Create new API client**.
+
+- [ ] **a) `storefront-bff`**: the app uses this one. Tick only these scopes:
+
+  | In the UI (roughly) | Scope |
+  |---|---|
+  | Products: View, plus Published products | `view_products`, `view_published_products` |
+  | Categories: View | `view_categories` |
+  | Orders: Manage (this also covers **carts**) | `manage_orders` |
+  | Customers: Manage | `manage_customers` |
+  | Payments: Manage | `manage_payments` |
+  | Shipping methods: View | `view_shipping_methods` |
+  | Messages: View ⚙️ | `view_messages` |
+
+- [ ] **b) `admin-setup`**: choose the **Admin client** template (all scopes). Only `scripts/` uses it.
+- [ ] For **each** client, download the credentials in **Environment Variables (.env)** format and keep the files safe.
+- ⚠️ **The client secret is shown only once.** Never paste secrets into chat; they go straight into `.env.local`.
+
+### 7. Install the missing tools (~5 min)
+- [x] Node.js LTS: v24 installed
+- [x] Git: installed
+- [x] Homebrew: installed
+- [x] pnpm: v12.26.0, installed with `corepack enable pnpm --install-directory ~/.local/bin` (Homebrew belongs to another account, so `brew install` isn't available to this user)
+- [-] ngrok: **blocked on this Mac**. The download was valid (signed by ngrok, Inc.), but the process was killed (SIGKILL) during install, most likely by company security policy. **Not needed:** with deploy-early (decision #2), the Vercel prod URL is our public HTTPS endpoint. If we ever need a tunnel, ask IT first.
+- [ ] *(Optional)* Bruno or Postman, to try API calls by hand
+
+### 8. Create the accounts (~10 min)
+- [ ] **GitHub**, if you don't have one already.
+- [ ] **Vercel**: sign up **with your GitHub account** (Hobby plan, free), so the Day 1 deploy is a few clicks.
+- [ ] **Google Cloud**: create the account now, because the credit-card check can take a while. Pub/Sub isn't needed until Day 3. Even the free tier asks for a billing account.
+
+### 9. `.env.local` (Day 1, with Claude)
+- [~] Claude created `.env.local` (from `.env.example`, permissions 600). **You:** paste the `CTP_*` and `CTP_ADMIN_*` values from the downloaded files.
+- [x] Random `SESSION_SECRET`, `EXTENSION_SECRET` and `EVENTS_TOKEN` generated on your machine (never printed).
+- Never put a `NEXT_PUBLIC_` prefix on these, or they'd be sent to the browser.
+  ```
+  CTP_PROJECT_KEY=  CTP_REGION=  CTP_CLIENT_ID=  CTP_CLIENT_SECRET=  CTP_SCOPES=
+  CTP_LOCALE=  CTP_COUNTRY=  CTP_CURRENCY=
+  SESSION_SECRET=   (32+ chars)
+  EXTENSION_SECRET=
+  EVENTS_TOKEN=     ⚙️
+  CTP_ADMIN_CLIENT_ID=  CTP_ADMIN_CLIENT_SECRET=   (scripts only)
+  ```
+
+### ✅ When Day 0 is done, send Claude (no secrets):
+Your region, project key, the language/country/currency you picked, and confirmation that both API clients exist.
+
+---
+
+## Day 1 — Setup & catalog
+
+**By the end of Day 1:** a shopper can browse categories, search and filter the catalog, and open any product page.
+
+### Morning: project setup (~3 h)
+- [x] ⚙️ Moved the PDF to `docs/`; created the app (Next.js **16.5**, React 19.3, Tailwind 4.3, Cache Components on); added shadcn/ui (Base UI flavour).
+- [x] Installed `@commercetools/platform-sdk` 9.9, `@commercetools/ts-client` 5.2, `iron-session` 9.1, `zod` 4.6, `server-only`, ⚙️ `vitest` 5.1.
+- [~] ⚙️ `git init` done (branch `main`, files staged). **Blocked:** the first commit needs a Git name/email; then push to GitHub, connect to Vercel, add the env vars, **deploy the skeleton**.
+- [x] ⚙️ `CLAUDE.md`: commands (dev/build/test/deploy), folder layout, and the project rules (all commercetools calls go in `lib/ct/`; no `NEXT_PUBLIC_` secrets; admin client only in `scripts/`; cookies only in Server Actions/Route Handlers; keep `plan.md` updated).
+- [~] `lib/ct/client.ts`: one server-only SDK client (client-credentials flow) built from the env vars, validated by `lib/env.ts` (zod). Written; **untested** until we have credentials.
+- [x] `lib/ct/money.ts`: format `centAmount` using `fractionDigits` (1999 → $19.99), with ⚙️ 6 unit tests (all passing).
+- [x] Layout: header, footer, empty cart icon, home page. Also `lib/session.ts` (iron-session cookie helper).
+- [ ] Header menu: top-level categories via `categories().get()` → `/shop?category=<id>`.
+- [ ] ⚙️ Look at the sample data's product types and attributes, then pick 1–2 facet attributes and the checklist search term (write them above).
+
+### Afternoon: shop page & product page (~4 h)
+- [ ] `/shop`: Product Search `products().search().post()` with `limit`/`offset` pagination and `productProjectionParameters` (currency + country).
+- [ ] Search box (full-text on name), category filter, sort by price or name.
+- [ ] Facets for 1–2 attributes, with counts beside the checkboxes.
+- [ ] `/p/[slug]`: `productProjections().get()` with `where` on the slug in our locale, plus `priceCurrency`/`priceCountry`.
+- [ ] Product page: images, name, description, variant picker from the attributes, selected variant's price, stock from `variant.availability`.
+- [ ] Deploy and check on Vercel.
+
+**Concepts:** Product Types, Products & variants, staged vs current, price selection, Categories, Product Search, inventory.
+
+---
+
+## Day 2 — Cart, discounts & customer accounts
+
+**By the end of Day 2:** a shopper can fill a cart, apply a discount code, create an account and sign in without losing their cart.
+
+### Morning: cart (~3.5 h)
+- [ ] First "Add to cart" creates a cart (`carts().post()`, currency + country); its ID is saved in an httpOnly iron-session cookie (⚙️ from a Server Action).
+- [ ] `addLineItem` (`sku` + `quantity`); every update sends the cart's current `version`.
+- [ ] `/cart`: list line items, `changeLineItemQuantity`, `removeLineItem`, subtotal and total.
+- [ ] Item count on the header cart icon.
+- [ ] Handle `409 Conflict`: reload the cart and retry once.
+
+### Midday: discounts (~1 h)
+- [ ] MC: Cart Discount "10% off the cart" (requires a code) and Discount Code `WINTER10`.
+- [ ] MC: create or find a Product Discount on one product; show the struck-through original price on the shop and product pages.
+- [ ] `/cart` code field → `addDiscountCode`; show the discounted total and a clear message for an invalid code.
+
+### Afternoon: customer accounts (~3 h)
+- [ ] `/register`: `customers().post()` with email, password, name and `anonymousCart` = the current cart.
+- [ ] `/login`: `login().post()` with email, password and `anonymousCart` (commercetools merges the guest cart).
+- [ ] Customer ID in the session cookie; sign-out clears it.
+- [ ] `/account`: name, email, saved addresses.
+- [ ] Deploy and check on Vercel.
+
+**Concepts:** cart lifecycle, update actions, optimistic concurrency (`version`), Cart Discounts vs Product Discounts, Discount Codes, Customers, anonymous cart merge.
+
+---
+
+## Day 3 — Checkout, orders & integrations
+
+**By the end of Day 3:** a shopper can place a paid order, an API Extension enforces a business rule, a Subscription reacts to each new order, and the app is live on Vercel.
+
+### Morning: checkout & orders (~3.5 h)
+- [ ] `/checkout` step 1: address form (Zod) → `setShippingAddress` + `setBillingAddress`.
+- [ ] Step 2: `shippingMethods().matchingCart()` → `setShippingMethod`; show the shipping cost, tax (`taxedPrice`) and final total.
+- [ ] Step 3, mock payment: a Payment with `amountPlanned` = cart total and an `Authorization` transaction in state `Success` → `addPayment`.
+- [ ] Place the order: `orders().post()` with the cart reference and `version`; clear the cart cookie.
+- [ ] `/order/[id]`: confirmation page (order number, items, total).
+- [ ] `/account/orders`: the customer's orders, newest first (`where: customerId="..."`).
+
+### Afternoon: API Extension, Subscription, admin (~4 h)
+- [ ] **API Extension:** `app/api/extensions/cart-check/route.ts`. Check the `Authorization` header against `EXTENSION_SECRET`; return `400` with `InvalidInput` if any quantity is over 10, else `200 {"actions":[]}`. ⚙️ Unit test.
+- [ ] `scripts/register-extension.ts` (admin-setup client), ⚙️ pointing at the **Vercel prod URL**; plus ⚙️ `scripts/delete-extension.ts`.
+- [ ] The cart UI shows the extension's error when adding an 11th item.
+- [ ] **Subscription:** GCP Pub/Sub topic `ct-orders`; give commercetools' publishing service account the Pub/Sub Publisher role.
+- [ ] `scripts/register-subscription.ts` for `OrderCreated`.
+- [ ] Push subscription → `app/api/events/route.ts` (⚙️ `?token=EVENTS_TOKEN`, base64-decode `message.data`), which logs the order or sends a test email.
+- [ ] *Fallback if GCP takes too long:* an admin page that polls `messages().get()` for `type="OrderCreated"`.
+- [ ] **Merchant Center as admin:** set the order to Confirmed and the shipment to Shipped; change a price; set one variant's stock to 0; check that the storefront shows all of it.
+- [ ] ⚙️ Final deploy: Vercel env vars all set, Extension and Pub/Sub push point at the prod URL.
+
+**Concepts:** shipping & tax calculation, the Payment model, cart → order, order & shipment states, API Extensions vs Subscriptions, Merchant Center operations.
+
+---
+
+## Done checklist
+
+Run end to end on the **Vercel URL**:
+
+- [ ] Search ⚙️ "`<search term>`", filter by ⚙️ `<facet>`, open a product, pick a variant.
+- [ ] Add 2 items as a guest, apply `WINTER10`, see 10% off.
+- [ ] Try to set a quantity of 11 and see the "Max 10" error.
+- [ ] Sign in and see the same cart, now owned by the customer.
+- [ ] Check out: address, shipping, mock payment, order placed.
+- [ ] See the order in My orders and in the Merchant Center.
+- [ ] See the OrderCreated event logged by `/api/events` (or on the Messages page).
+- [ ] Mark the order Shipped in the MC and see the new state in My orders.
+
+## Stretch goals
+
+- [ ] Replace the mock payment with Stripe test mode, or try commercetools Checkout.
+- [ ] Rebuild the product page with the GraphQL API and compare it with REST.
+- [ ] Wishlist with Shopping Lists.
+- [ ] Customer-scoped tokens and the `/me` endpoints instead of a server session.
+- [ ] A second country/currency with Stores and Channels.
+- [ ] Load your own products with the Import API.
+
+---
+
+## Gotchas (from the PDF)
+
+| Problem | Fix |
+|---|---|
+| Price missing on products | Always pass `priceCurrency` + `priceCountry` (in Product Search: inside `productProjectionParameters`). |
+| Prices 100× too big | `centAmount / 10^fractionDigits`. |
+| Name or slug `undefined` | Use the project's locale key, e.g. `name['en-US']`. |
+| `409 Conflict` | Stale `version`: reload and retry. |
+| Search 400 "not enabled" | Run `changeProductSearchIndexingEnabled` (projects created after 31 Aug 2026 can't use Product Projection Search). |
+| New product not in search yet | Indexing delay; Product Projections shows it right away. |
+| Every cart call fails | The API Extension is down or slow: keep it fast, or delete it while debugging. |
+| API fails after day 60 | The trial ended: keep the code in Git and start a new trial project. |
+
+Keep the client secret on the server; use the admin-setup client only in scripts.
+
+---
+
+## Progress log
+
+| Date | Done | Notes / blockers |
+|------|------|------------------|
+| 2026-12-07 | Read the PDF, agreed the adjustments, created `plan.md` | Next: Day 0 setup in the commercetools Merchant Center |
+| 2026-12-07 | Decided ShopLite is a home goods store (decision #1) | The exact facets and search term get picked on Day 1, after looking at the sample data |
+| 2026-12-07 | Installed pnpm 12.26.0 in `~/.local/bin`; ngrok blocked by the Mac's security software, so we skip it | Day 0 step 7 done; the Extension and Pub/Sub use the Vercel URL only |
+| 2026-12-07 | Day 1 skeleton: Next.js 16.5 app, shadcn/ui, libraries, `lib/env.ts`, `lib/ct/client.ts`, `lib/ct/money.ts` + tests, `lib/session.ts`, layout, `.env.local` with generated secrets, `CLAUDE.md`, `git init` | typecheck, lint, 6/6 tests and the production build all pass. Waiting on: a Git identity for the first commit, commercetools credentials, GitHub/Vercel accounts |
