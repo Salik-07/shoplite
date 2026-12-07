@@ -149,7 +149,7 @@ Go to **Settings → Developer settings → Create new API client**.
 - [x] Git: installed
 - [x] Homebrew: installed
 - [x] pnpm: v12.26.0, installed with `corepack enable pnpm --install-directory ~/.local/bin` (Homebrew belongs to another account, so `brew install` isn't available to this user)
-- [ ] *(Optional)* Bruno or Postman, to try API calls by hand
+- [x] *(Optional)* Postman: already installed. When creating the **admin-setup** API client, you can also download its credentials in **Postman** format and import them as a Postman environment. Put secrets only in the **Current value** column (it stays on this Mac; **Initial value** syncs to Postman's cloud).
 
 ### 8. Create the accounts (~10 min)
 - [x] **GitHub**: `Salik-07`
