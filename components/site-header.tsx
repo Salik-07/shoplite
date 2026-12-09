@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { ShoppingBag } from "lucide-react";
+import { CategoryNav } from "@/components/category-nav";
 
 /**
- * Static for now. Next steps (once commercetools credentials exist):
- * - category links from the Categories API (cached with 'use cache'),
- * - the cart item count, read from the session cookie inside <Suspense>.
+ * Logo, category menu (from commercetools, cached) and cart icon.
+ * Still to come (Day 2): the cart item count, read from the session cookie inside <Suspense>.
  */
 export function SiteHeader() {
   return (
@@ -14,11 +14,7 @@ export function SiteHeader() {
           ShopLite
         </Link>
 
-        <nav aria-label="Main" className="flex flex-1 items-center gap-6 text-sm">
-          <Link href="/shop" className="text-muted-foreground hover:text-foreground">
-            Shop all
-          </Link>
-        </nav>
+        <CategoryNav />
 
         <Link
           href="/cart"
