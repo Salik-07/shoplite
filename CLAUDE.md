@@ -15,6 +15,8 @@ pnpm build        # production build (also validates Cache Components rules)
 pnpm typecheck    # tsc --noEmit
 pnpm lint         # eslint
 pnpm test         # vitest run
+pnpm setup:project # enable Product Search + Messages, check prices/shipping/tax (admin client; safe to re-run)
+pnpm inspect:catalog # read-only tour of product types, attribute values, categories (storefront-bff client)
 ```
 
 Visual guide: `docs/ShopLite-How-It-Works.pdf` is generated from `docs/guide/guide.html` (inline SVG diagrams). After changing the HTML, regenerate it with:

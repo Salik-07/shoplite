@@ -8,7 +8,7 @@
 
 **How we work:** Claude writes the code and explains the commercetools concept behind each step; you review and test. Claude ticks the boxes and adds to the progress log.
 
-> **Current focus:** You: the commercetools trial (sorting out which email to use). Claude: the Day 1 skeleton is live at https://shoplite-five.vercel.app; next is connecting to commercetools once credentials exist.
+> **Current focus:** Day 1: header category menu, then `/shop` (Product Search + `search-color`/`search-finish` facets) and the product page. Search term `chair`.
 
 ---
 
@@ -89,10 +89,11 @@ shoplite/
 | 10 | ⚙️ **Order events use the Messages API, not a Subscription + Google Cloud Pub/Sub** (decided 2026-12-07). commercetools records every `OrderCreated` message; `/admin/events` reads them with `messages().get()`. **Messages must be turned on in the project first** (`changeMessagesConfiguration`). | No Google Cloud account or card needed. Subscriptions only send to managed queues (Pub/Sub, SQS, SNS, EventBridge, Azure Service Bus/Event Grid, Confluent Cloud), not Redis, self-hosted Kafka or plain webhooks, and a queue would add about an hour of cloud setup. The PDF accepts this as the event check. Pub/Sub moves to the stretch goals. |
 
 **Project settings (fill in on Day 0):**
-- Region: `us-central1.gcp` (GCP, Americas; Vercel functions stay on the default `iad1`)  · Project key: `__________`
-- Locale: `__________`  · Country: `__________`  · Currency: `__________`
+- Region: `us-central1.gcp` (GCP, Americas; Vercel functions stay on the default `iad1`)  · Project key: `shoplite-dev`
+- Locale: `en-US`  · Country: `US`  · Currency: `USD`  (project also has en-GB/de-DE, GB/DE, EUR/GBP; zones: **USA** = US, **EU and UK** = DE+GB)
 - Vercel prod URL: **https://shoplite-five.vercel.app**
-- Done-checklist search term: `__________`  · Facet attributes: `__________`
+- Done-checklist search term: `chair`  · Facet attributes: `search-color` (12 values, on 131/144 variants), `search-finish` (7 values, on 66/144), both `lenum` and searchable
+- Nav (top-level categories): **Home Decor · Furniture · Kitchen · New Arrivals** (29 categories, 3 levels deep). Variant picker: color (`color-label`) and, on bedding/planters, `size`. See `pnpm inspect:catalog`.
 
 ---
 
@@ -101,36 +102,38 @@ shoplite/
 You do steps 1–3 and 6–8 yourself. Claude can do steps 4–5 with scripts once `.env.local` exists, and does step 9 with you on Day 1. The Merchant Center's labels change sometimes: if a screen doesn't match, tell Claude what you see.
 
 ### 1. Start the free trial (~10 min)
-- [ ] Sign up on the commercetools free trial page. You'll land in the **Merchant Center** (the admin website).
-- [ ] **Pick a region.** It goes into every API URL and **can't be changed later**. Pick one near you:
+- [x] Sign up on the commercetools free trial page. You'll land in the **Merchant Center** (the admin website).
+- [x] **Pick a region.** (chose `us-central1.gcp`, GCP Americas) It goes into every API URL and **can't be changed later**. Pick one near you:
   - Europe → `europe-west1.gcp`
   - North America → `us-central1.gcp`
 - *Why it matters:* we'll put Vercel's server region near it, because commercetools only waits about 2 s for our API Extension.
 - *Note:* the trial lasts **60 days**. After that the API stops working, so the code lives in Git.
 
 ### 2. Create the project with sample data (~10 min)
-- [ ] Choose a **project key**, e.g. `shoplite-dev`. It's lowercase and **permanent**.
-- [ ] When asked about sample data, choose **B2C: Lifestyle and Home** (products, categories, prices, shipping methods, taxes, customers).
-- [ ] Wait until products show up under **Products**. Loading can take a few minutes.
+- [x] Choose a **project key**, e.g. `shoplite-dev`. (chose `shoplite-dev`) It's lowercase and **permanent**.
+- [x] When asked about sample data, choose **B2C: Lifestyle and Home** (products, categories, prices, shipping methods, taxes, customers).
+- [x] Wait until products show up under **Products**. Loading can take a few minutes. (117 products, product type "Furniture and decor")
+- [x] Click **Index my product catalog now** on the Products page (indexes the catalog so the Merchant Center can search it). *Note:* commercetools turns indexing off after **30 days without searches**; if search stops working, turn it on again.
 
 ### 3. Note the project settings (~5 min)
-- [ ] In **Settings → Project settings**, look at the languages, countries and currencies.
-- [ ] Pick **one of each** and write it in the Project settings table above. Probably `en-US` / `US` / `USD`; if not, take what the sample data uses most (e.g. `en-GB` / `DE` / `EUR`).
+- [x] In **Settings → Project settings**, look at the languages, countries and currencies.
+- [x] Pick **one of each** and write it in the Project settings table above. Probably `en-US` / `US` / `USD`; if not, take what the sample data uses most (e.g. `en-GB` / `DE` / `EUR`).
 
 ### 4. ⚙️ Check the data covers that country (~5 min, or Claude scripts it)
-- [ ] Open any product → **Variants → Prices**: there's a price in your currency for that country (or for all countries).
-- [ ] **Settings → Project settings**: a **Zone** includes your country, and **Shipping methods** and **Tax categories** cover it.
+- [x] Open any product → **Variants → Prices**: there's a price in your currency for that country (or for all countries).
+- [x] **Settings → Project settings**: a **Zone** includes your country, and **Shipping methods** and **Tax categories** cover it.
 - *Why it matters:* without this, products show no price and checkout finds no shipping methods.
+- ✅ 2026-12-08, checked by `pnpm setup:project`: all 144 variants (117 products) have a USD/US price; zone **USA** = US; shipping **Standard $500** (free above $10,000) and **Express $750**; tax **"Standard Tax Category"**: US 20% *included in price*, plus NY 4% / NC 4.75% *added* for those states; 29 categories. *Note:* the sample shipping rates really are $500/$750 (furniture prices), so it's not a bug.
 
 ### 5. Turn on Product Search and Messages (~2 min, Claude scripts it)
-Both are **off** in a new project. Claude runs `scripts/setup-project.ts` (admin client) as soon as `.env.local` has credentials:
-- [ ] Product Search: `{"action":"changeProductSearchIndexingEnabled","enabled":true,"mode":"ProductsSearch"}` (or **Settings → Project settings → Storefront search**, if your Merchant Center shows it).
-- [ ] ⚙️ Messages: `{"action":"changeMessagesConfiguration","messagesConfiguration":{"enabled":true,"deleteDaysAfterCreation":15}}`. *Why early:* commercetools only records messages **after** this is on, so orders placed before it would never show on `/admin/events`.
+Both are **off** in a new project. Claude runs `scripts/setup-project.mts` with `pnpm setup:project` (admin client) as soon as `.env.local` has credentials:
+- [x] Product Search: `{"action":"changeProductSearchIndexingEnabled","enabled":true,"mode":"ProductsSearch"}` (or **Settings → Project settings → Storefront search**, if your Merchant Center shows it).
+- [x] ⚙️ Messages: `{"action":"changeMessagesConfiguration","messagesConfiguration":{"enabled":true,"deleteDaysAfterCreation":15}}`. *Why early:* commercetools only records messages **after** this is on, so orders placed before it would never show on `/admin/events`.
 
 ### 6. Create the two API clients (~10 min)
 Go to **Settings → Developer settings → Create new API client**.
 
-- [ ] **a) `storefront-bff`**: the app uses this one. Tick only these scopes:
+- [x] **a) `storefront-bff`**: the app uses this one. Tick only these scopes:
 
   | In the UI (roughly) | Scope |
   |---|---|
@@ -142,8 +145,8 @@ Go to **Settings → Developer settings → Create new API client**.
   | Shipping methods: View | `view_shipping_methods` |
   | Messages: View ⚙️ | `view_messages` |
 
-- [ ] **b) `admin-setup`**: choose the **Admin client** template (all scopes). Only `scripts/` uses it.
-- [ ] For **each** client, download the credentials in **Environment Variables (.env)** format and keep the files safe.
+- [x] **b) `admin-setup`**: choose the **Admin client** template (all scopes). Only `scripts/` uses it.
+- [x] For **each** client, download the credentials in **Environment Variables (.env)** format and keep the files safe.
 - ⚠️ **The client secret is shown only once.** Never paste secrets into chat; they go straight into `.env.local`.
 
 ### 7. Install the missing tools (~5 min)
@@ -159,8 +162,9 @@ Go to **Settings → Developer settings → Create new API client**.
 - [-] **Google Cloud**: not needed. Order events use the Messages API (decision #10).
 
 ### 9. `.env.local` (Day 1, with Claude)
-- [~] Claude created `.env.local` (from `.env.example`, permissions 600). **You:** paste the `CTP_*` and `CTP_ADMIN_*` values from the downloaded files.
+- [x] Claude created `.env.local` (from `.env.example`, permissions 600). **You:** paste the `CTP_*` and `CTP_ADMIN_*` values from the downloaded files.
 - [x] Random `SESSION_SECRET`, `EXTENSION_SECRET` and ⚙️ `ADMIN_TOKEN` generated on your machine (never printed).
+- [x] The 11 app variables added in Vercel (Preview + Production): 6 as **Config** (project key, region, scopes, locale, country, currency), 5 as **Secret** (client ID/secret, session, extension, admin token). `CTP_ADMIN_*` stays on the Mac only.
 - Never put a `NEXT_PUBLIC_` prefix on these, or they'd be sent to the browser.
   ```
   CTP_PROJECT_KEY=  CTP_REGION=  CTP_CLIENT_ID=  CTP_CLIENT_SECRET=  CTP_SCOPES=
@@ -189,7 +193,7 @@ Your region, project key, the language/country/currency you picked, and confirma
 - [x] `lib/ct/money.ts`: format `centAmount` using `fractionDigits` (1999 → $19.99), with ⚙️ 6 unit tests (all passing).
 - [x] Layout: header, footer, empty cart icon, home page. Also `lib/session.ts` (iron-session cookie helper).
 - [ ] Header menu: top-level categories via `categories().get()` → `/shop?category=<id>`.
-- [ ] ⚙️ Look at the sample data's product types and attributes, then pick 1–2 facet attributes and the checklist search term (write them above).
+- [x] ⚙️ Look at the sample data's product types and attributes, then pick 1–2 facet attributes and the checklist search term (write them above).
 
 ### Afternoon: shop page & product page (~4 h)
 - [ ] `/shop`: Product Search `products().search().post()` with `limit`/`offset` pagination and `productProjectionParameters` (currency + country).
@@ -260,7 +264,7 @@ Your region, project key, the language/country/currency you picked, and confirma
 
 Run end to end on the **Vercel URL**:
 
-- [ ] Search ⚙️ "`<search term>`", filter by ⚙️ `<facet>`, open a product, pick a variant.
+- [ ] Search ⚙️ "`chair`", filter by ⚙️ color (`search-color`), open a product, pick a variant.
 - [ ] Add 2 items as a guest, apply `WINTER10`, see 10% off.
 - [ ] Try to set a quantity of 11 and see the "Max 10" error.
 - [ ] Sign in and see the same cart, now owned by the customer.
@@ -310,3 +314,8 @@ Keep the client secret on the server; use the admin-setup client only in scripts
 | 2026-12-07 | First commit `d72f3d2` pushed to GitHub (public repo Salik-07/shoplite); Vercel connected; skeleton deployed to https://shoplite-five.vercel.app | Auto-deploy on push to `main`. Next: commercetools credentials, then categories and the shop page |
 | 2026-12-07 | Switched order events from Subscription + Google Cloud Pub/Sub to the **Messages API** (decision #10); `EVENTS_TOKEN` renamed to `ADMIN_TOKEN` | No Google Cloud account needed. Messages must be turned on in the project (Day 0 step 5) |
 | 2026-12-07 | Created the visual guide `docs/ShopLite-How-It-Works.pdf` (22 pages, 23 diagrams; source `docs/guide/guide.html`) | Update it when the design changes (e.g. after Day 1 settles the facets) |
+| 2026-12-08 | commercetools trial account created (GCP Americas, `us-central1.gcp`) | Day 0 step 1 done. Next: project + sample data, API clients, `.env.local` |
+| 2026-12-08 | Project `shoplite-dev` created with B2C Lifestyle & Home sample data (117 products) | Day 0 step 2 done. Next: index the catalog, note settings (step 3), API clients (step 6) |
+| 2026-12-08 | Catalog indexed in the Merchant Center; chose `en-US` / `US` / `USD` (zone "USA" covers US) | Day 0 step 3 done; `.env.local` defaults already match. Next: API clients (step 6) |
+| 2026-12-08 | Both API clients created, `.env.local` filled in. Wrote `scripts/setup-project.mts` (`pnpm setup:project`): turned on **Product Search** (Activated) and **Messages** (15 days); data check all green using the storefront-bff client (prices, zone, shipping, tax, categories, messages) | Day 0 steps 4–7 and 9 done. The app's credentials and scopes are proven. Next: Vercel env vars, then inspect product types → facets, category menu, `/shop` |
+| 2026-12-09 | Vercel env vars added (6 Config + 5 Secret). `scripts/inspect-catalog.mts` (`pnpm inspect:catalog`): 3 product types, 117 products / 144 variants, 29 categories. Picked facets `search-color` + `search-finish`, search term `chair`, nav = 4 top-level categories. Shared script client moved to `scripts/lib/ct.mts` | Day 0 fully done. Next: header menu, `/shop`, product page |

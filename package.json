@@ -9,7 +9,9 @@
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "setup:project": "node --env-file=.env.local scripts/setup-project.mts",
+    "inspect:catalog": "node --env-file=.env.local scripts/inspect-catalog.mts"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
