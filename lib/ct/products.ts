@@ -1,0 +1,183 @@
+import "server-only";
+import { cacheLife, cacheTag } from "next/cache";
+import type {
+  _SearchQuery,
+  ProductProjection,
+  SearchSorting,
+  TypedMoney,
+} from "@commercetools/platform-sdk";
+import { ct } from "@/lib/ct/client";
+import { env } from "@/lib/env";
+import { DEFAULT_SORT, type SortKey } from "@/lib/sort";
+
+export const PAGE_SIZE = 12;
+
+type Money = Pick<TypedMoney, "centAmount" | "currencyCode" | "fractionDigits">;
+
+/** What a product tile needs: plain, serializable, already in our locale and currency. */
+export type ProductCard = {
+  id: string;
+  name: string;
+  slug: string;
+  image?: { url: string; alt: string };
+  /** The price commercetools selected for our currency + country (none if no price matches). */
+  price?: Money;
+  /** Set when a Product Discount applies (Day 2). */
+  discounted?: Money;
+};
+
+export type ProductSearchResult = {
+  products: ProductCard[];
+  total: number;
+  page: number;
+  pageCount: number;
+};
+
+/**
+ * One page of products for /shop.
+ *
+ * Two requests, as commercetools recommends (Product Search's old
+ * `productProjectionParameters` option is deprecated):
+ * 1. Product Search (POST /products/search) finds the matching product IDs, in order,
+ *    plus the total count. It returns IDs only, no product data.
+ * 2. Product Projections (GET /product-projections?where=id in (...)) loads those
+ *    products' published data, with price selection (priceCurrency + priceCountry) so
+ *    each variant gets the one `price` that applies to our shoppers.
+ *
+ * Cached: the catalog is the same for every visitor, so each combination of
+ * (page, text, category, sort) is stored separately; the arguments are the cache key.
+ */
+export async function searchProducts({
+  page = 1,
+  text,
+  categoryId,
+  sort = DEFAULT_SORT,
+}: {
+  page?: number;
+  /** Full-text search on the product name, e.g. "chair". */
+  text?: string;
+  /** Only products in this category or any of its sub-categories. */
+  categoryId?: string;
+  sort?: SortKey;
+} = {}): Promise<ProductSearchResult> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("products");
+
+  const { CTP_LOCALE, CTP_CURRENCY, CTP_COUNTRY } = env();
+  const current = Math.max(1, Math.floor(page));
+
+  // The query: every condition must match, so several are combined with "and".
+  const conditions: _SearchQuery[] = [];
+  if (text) {
+    // Full-text: the name is split into words, in our language; "all" = every word must be found.
+    conditions.push({ fullText: { field: "name", language: CTP_LOCALE, value: text, mustMatch: "all" } });
+  }
+  if (categoryId) {
+    // categoriesSubTree: in this category *or below it* (Furniture also finds Chairs, Beds…).
+    conditions.push({ exact: { field: "categoriesSubTree", value: categoryId } });
+  }
+  const query = conditions.length > 1 ? { and: conditions } : conditions[0];
+
+  // 1. Search: which products, in which order, how many in total.
+  const { body: search } = await ct()
+    .products()
+    .search()
+    .post({
+      body: {
+        query,
+        sort: toSearchSort(sort, CTP_LOCALE, CTP_CURRENCY, CTP_COUNTRY),
+        limit: PAGE_SIZE,
+        offset: (current - 1) * PAGE_SIZE,
+      },
+    })
+    .execute();
+
+  // 2. Load the data for those IDs.
+  const ids = search.results.map((r) => r.id);
+  const products = await getProductCards(ids);
+
+  return {
+    products,
+    total: search.total,
+    page: current,
+    pageCount: Math.max(1, Math.ceil(search.total / PAGE_SIZE)),
+  };
+}
+
+/**
+ * Our sort key → Product Search `sort`. No sort means "by relevance score"
+ * (best text match first when searching).
+ */
+function toSearchSort(sort: SortKey, locale: string, currency: string, country: string): SearchSorting[] | undefined {
+  switch (sort) {
+    case "name-asc":
+      // Names are localized, so say which language to sort by.
+      return [{ field: "name", language: locale, order: "asc" }];
+    case "price-asc":
+    case "price-desc":
+      return [
+        {
+          field: "variants.prices.centAmount",
+          order: sort === "price-asc" ? "asc" : "desc",
+          // A product has many variants, each with many prices: sort by its cheapest one…
+          mode: "min",
+          // …counting only the prices our shoppers can actually get (USD, US).
+          filter: {
+            and: [
+              { exact: { field: "variants.prices.currencyCode", value: currency } },
+              { exact: { field: "variants.prices.country", value: country } },
+            ],
+          },
+        },
+      ];
+    default:
+      return undefined;
+  }
+}
+
+/** 2. Load product data for the given IDs and return it in the same order. */
+async function getProductCards(ids: string[]): Promise<ProductCard[]> {
+  if (ids.length === 0) return [];
+  const { CTP_LOCALE, CTP_CURRENCY, CTP_COUNTRY } = env();
+
+  const { body } = await ct()
+    .productProjections()
+    .get({
+      queryArgs: {
+        where: `id in (${ids.map((id) => JSON.stringify(id)).join(",")})`,
+        staged: false, // published data only (what shoppers may see)
+        limit: ids.length,
+        priceCurrency: CTP_CURRENCY,
+        priceCountry: CTP_COUNTRY,
+        localeProjection: [CTP_LOCALE], // only our language, smaller response
+      },
+    })
+    .execute();
+
+  // The query doesn't keep the search order, so put results back in it.
+  const byId = new Map(body.results.map((p) => [p.id, p]));
+  return ids.flatMap((id) => {
+    const p = byId.get(id);
+    return p ? [toCard(p, CTP_LOCALE)] : [];
+  });
+}
+
+function toCard(p: ProductProjection, locale: string): ProductCard {
+  const v = p.masterVariant;
+  const name = p.name[locale] ?? Object.values(p.name)[0] ?? p.key ?? p.id;
+  const image = v.images?.[0];
+  const money = (m: TypedMoney): Money => ({
+    centAmount: m.centAmount,
+    currencyCode: m.currencyCode,
+    fractionDigits: m.fractionDigits,
+  });
+  return {
+    id: p.id,
+    name,
+    slug: p.slug[locale] ?? Object.values(p.slug)[0] ?? p.id,
+    image: image ? { url: image.url, alt: image.label ?? name } : undefined,
+    price: v.price ? money(v.price.value) : undefined,
+    discounted: v.price?.discounted ? money(v.price.discounted.value) : undefined,
+  };
+}

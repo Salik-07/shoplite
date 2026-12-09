@@ -8,7 +8,7 @@
 
 **How we work:** Claude writes the code and explains the commercetools concept behind each step; you review and test. Claude ticks the boxes and adds to the progress log.
 
-> **Current focus:** Day 1: header category menu, then `/shop` (Product Search + `search-color`/`search-finish` facets) and the product page. Search term `chair`.
+> **Current focus:** Day 1: `/shop` facets (`search-color`/`search-finish`, step 4), then the product page `/p/[slug]`. Search term `chair`.
 
 ---
 
@@ -87,6 +87,7 @@ shoplite/
 | 8 | ⚙️ **The API Extension handler stays tiny** (no dependencies). There's a `scripts/delete-extension.ts` for debugging. | commercetools gives the extension about 2 s, and Vercel cold starts eat into that. If it fails, every cart call fails. |
 | 9 | ⚙️ **Light tests with Vitest:** `money.ts` and the cart-check handler. | Cheap safety net on the two pieces of pure logic. |
 | 10 | ⚙️ **Order events use the Messages API, not a Subscription + Google Cloud Pub/Sub** (decided 2026-12-07). commercetools records every `OrderCreated` message; `/admin/events` reads them with `messages().get()`. **Messages must be turned on in the project first** (`changeMessagesConfiguration`). | No Google Cloud account or card needed. Subscriptions only send to managed queues (Pub/Sub, SQS, SNS, EventBridge, Azure Service Bus/Event Grid, Confluent Cloud), not Redis, self-hosted Kafka or plain webhooks, and a queue would add about an hour of cloud setup. The PDF accepts this as the event check. Pub/Sub moves to the stretch goals. |
+| 11 | ⚙️ **Product Search returns IDs only; product data comes from a second call** (decided 2026-12-09): `POST /products/search` → IDs + total (+ facets), then `GET /product-projections?where=id in (...)` with `priceCurrency`/`priceCountry`, re-sorted into the search order. | The PDF's `productProjectionParameters` was **deprecated by commercetools on 2025-12-11** and will be removed; their migration guide recommends this two-step pattern (or GraphQL). |
 
 **Project settings (fill in on Day 0):**
 - Region: `us-central1.gcp` (GCP, Americas; Vercel functions stay on the default `iad1`)  · Project key: `shoplite-dev`
@@ -196,8 +197,8 @@ Your region, project key, the language/country/currency you picked, and confirma
 - [x] ⚙️ Look at the sample data's product types and attributes, then pick 1–2 facet attributes and the checklist search term (write them above).
 
 ### Afternoon: shop page & product page (~4 h)
-- [ ] `/shop`: Product Search `products().search().post()` with `limit`/`offset` pagination and `productProjectionParameters` (currency + country).
-- [ ] Search box (full-text on name), category filter, sort by price or name.
+- [x] `/shop`: Product Search `products().search().post()` with `limit`/`offset` pagination → IDs; then ⚙️ Product Projections `where: id in (...)` with `priceCurrency` + `priceCountry` for names, slugs, images, prices (`lib/ct/products.ts`). Grid of 12 + `?page=N` pagination (`components/product-card.tsx`, `components/pagination.tsx`), `next/image` with `remotePatterns` for the sample-data host. Checked in the browser.
+- [x] Search box (full-text on name), category filter, sort by price or name. `fullText` on `name` (`mustMatch: all`); `?category=<slug>` → id via `getCategoryBySlug` (query predicate with input variable `var.slug`) → `exact` on `categoriesSubTree`; sort by `name` (with `language`) or `variants.prices.centAmount` (`mode: min` + a sort filter on USD/US prices). Toolbar = GET form (`components/shop-toolbar.tsx`), sort keys in `lib/sort.ts`. Active category highlighted in the header (`components/nav-links.tsx`, `useSearchParams` in `<Suspense>`, so `/` stays static).
 - [ ] Facets for 1–2 attributes, with counts beside the checkboxes.
 - [ ] `/p/[slug]`: `productProjections().get()` with `where` on the slug in our locale, plus `priceCurrency`/`priceCountry`.
 - [ ] Product page: images, name, description, variant picker from the attributes, selected variant's price, stock from `variant.availability`.
@@ -289,7 +290,7 @@ Run end to end on the **Vercel URL**:
 
 | Problem | Fix |
 |---|---|
-| Price missing on products | Always pass `priceCurrency` + `priceCountry` (in Product Search: inside `productProjectionParameters`). |
+| Price missing on products | Always pass `priceCurrency` + `priceCountry` (on the Product Projections call that loads the search results). |
 | Prices 100× too big | `centAmount / 10^fractionDigits`. |
 | Name or slug `undefined` | Use the project's locale key, e.g. `name['en-US']`. |
 | `409 Conflict` | Stale `version`: reload and retry. |
@@ -320,3 +321,6 @@ Keep the client secret on the server; use the admin-setup client only in scripts
 | 2026-12-08 | Both API clients created, `.env.local` filled in. Wrote `scripts/setup-project.mts` (`pnpm setup:project`): turned on **Product Search** (Activated) and **Messages** (15 days); data check all green using the storefront-bff client (prices, zone, shipping, tax, categories, messages) | Day 0 steps 4–7 and 9 done. The app's credentials and scopes are proven. Next: Vercel env vars, then inspect product types → facets, category menu, `/shop` |
 | 2026-12-09 | Vercel env vars added (6 Config + 5 Secret). `scripts/inspect-catalog.mts` (`pnpm inspect:catalog`): 3 product types, 117 products / 144 variants, 29 categories. Picked facets `search-color` + `search-finish`, search term `chair`, nav = 4 top-level categories. Shared script client moved to `scripts/lib/ct.mts` | Day 0 fully done. Next: header menu, `/shop`, product page |
 | 2026-12-09 | Header category menu from commercetools (4 top-level categories), cached with `'use cache'`; first real use of `ct()` | Verified locally in the browser + `pnpm build` (`/` static, revalidate 1h). Next: `/shop` |
+| 2026-12-09 | `/shop` step 1: `lib/ct/products.ts` `searchProducts({page})`: Product Search → IDs, then Product Projections with price selection (decision #11, replaces the deprecated `productProjectionParameters`) | Probed with the app's client: 117 products, USD prices, images. Guide PDF diagram still shows the old call, update later |
+| 2026-12-09 | `/shop` step 2: product grid, tiles with `next/image`, `?page=N` pagination | Checked in the browser |
+| 2026-12-09 | `/shop` step 3: search box, category filter (slug → id, sub-categories included), sort (relevance / price / name), active category in the header | Query shapes probed first (chair = 10, Furniture = 44, price sort filtered to USD/US). typecheck, lint, build (`/` static, `/shop` ◐), 6/6 tests pass |

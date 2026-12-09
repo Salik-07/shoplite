@@ -39,7 +39,7 @@ pnpm lives in `~/.local/bin` (installed via corepack). Homebrew isn't usable by 
 - Never put secrets in a `NEXT_PUBLIC_*` variable; never print `.env.local` values.
 - The admin-setup client (`CTP_ADMIN_*`) is used only in `scripts/`, never by the app.
 - Cookies are written only in Server Actions / Route Handlers; reading cookies happens inside `<Suspense>` (Cache Components).
-- Always pass price selection (`priceCurrency` + `priceCountry`, or `productProjectionParameters` for Product Search) from `env()`.
+- Always pass price selection (`priceCurrency` + `priceCountry`) from `env()`. Product Search returns IDs only: load product data with Product Projections `where: id in (...)` + price selection. Don't use Product Search's `productProjectionParameters` (deprecated Dec 2025).
 - Cart/order updates send the current `version`; on 409, reload and retry once.
 - Keep the API Extension handler tiny and dependency-free (commercetools gives it ~2 s).
 - Catalog facets and the nav follow the B2C Lifestyle & Home sample data; don't assume clothing attributes like size.
