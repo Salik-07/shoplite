@@ -11,6 +11,7 @@ import type {
 import { ct } from "@/lib/ct/client";
 import { getAttributeLabels } from "@/lib/ct/product-types";
 import { env } from "@/lib/env";
+import type { Money } from "@/lib/ct/money";
 import { DEFAULT_SORT, type SortKey } from "@/lib/sort";
 
 export const PAGE_SIZE = 12;
@@ -35,8 +36,6 @@ export type Facet = {
   label: string;
   values: { key: string; label: string; count: number; selected: boolean }[];
 };
-
-type Money = Pick<TypedMoney, "centAmount" | "currencyCode" | "fractionDigits">;
 
 /** What a product tile needs: plain, serializable, already in our locale and currency. */
 export type ProductCard = {
@@ -254,19 +253,103 @@ async function getProductCards(ids: string[]): Promise<ProductCard[]> {
 
 function toCard(p: ProductProjection, locale: string): ProductCard {
   const v = p.masterVariant;
-  const name = p.name[locale] ?? Object.values(p.name)[0] ?? p.key ?? p.id;
+  const name = localized(p.name, locale) ?? p.key ?? p.id;
   const image = v.images?.[0];
-  const money = (m: TypedMoney): Money => ({
-    centAmount: m.centAmount,
-    currencyCode: m.currencyCode,
-    fractionDigits: m.fractionDigits,
-  });
   return {
     id: p.id,
     name,
-    slug: p.slug[locale] ?? Object.values(p.slug)[0] ?? p.id,
+    slug: localized(p.slug, locale) ?? p.id,
     image: image ? { url: image.url, alt: image.label ?? name } : undefined,
-    price: v.price ? money(v.price.value) : undefined,
-    discounted: v.price?.discounted ? money(v.price.discounted.value) : undefined,
+    price: v.price ? toMoney(v.price.value) : undefined,
+    discounted: v.price?.discounted ? toMoney(v.price.discounted.value) : undefined,
   };
+}
+
+/** Everything the product page shows (step 5: the master variant only). */
+export type ProductDetail = {
+  id: string;
+  name: string;
+  slug: string;
+  description?: string;
+  /** SEO fields the merchant can fill in; empty in the sample data, so we fall back. */
+  metaTitle?: string;
+  metaDescription?: string;
+  images: { url: string; alt: string; width?: number; height?: number }[];
+  price?: Money;
+  discounted?: Money;
+  /** Bullet points from the `productspec` attribute ("- Includes 1 chair"). */
+  specs: string[];
+};
+
+/**
+ * One product for /p/<slug>, or null if there's no published product with that slug.
+ *
+ * commercetools: the slug is the product's readable, unique-per-language URL key.
+ * Product Projections can be filtered with a query predicate on it:
+ * `slug(en-US = :slug)`, with the URL value passed as an input variable (`var.slug`).
+ * As on /shop: `staged: false` = published data only, and price selection
+ * (priceCurrency + priceCountry) picks each variant's one applicable `price`.
+ *
+ * Cached for minutes (prices and, later, stock change more often than categories).
+ */
+export async function getProductBySlug(slug: string): Promise<ProductDetail | null> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("products");
+
+  const { CTP_LOCALE, CTP_CURRENCY, CTP_COUNTRY } = env();
+  const { body } = await ct()
+    .productProjections()
+    .get({
+      queryArgs: {
+        where: `slug(${CTP_LOCALE} = :slug)`,
+        "var.slug": slug,
+        staged: false,
+        limit: 1,
+        priceCurrency: CTP_CURRENCY,
+        priceCountry: CTP_COUNTRY,
+        localeProjection: [CTP_LOCALE],
+      },
+    })
+    .execute();
+
+  const p = body.results[0];
+  if (!p) return null;
+
+  const v = p.masterVariant;
+  const name = localized(p.name, CTP_LOCALE) ?? p.key ?? p.id;
+  // Attributes are a list of { name, value }; a localized-text value is { "en-US": "..." }.
+  const spec = v.attributes?.find((a) => a.name === "productspec")?.value;
+  const specText = typeof spec === "object" && spec ? localized(spec, CTP_LOCALE) : undefined;
+
+  return {
+    id: p.id,
+    name,
+    slug: localized(p.slug, CTP_LOCALE) ?? p.id,
+    description: localized(p.description, CTP_LOCALE),
+    metaTitle: localized(p.metaTitle, CTP_LOCALE),
+    metaDescription: localized(p.metaDescription, CTP_LOCALE),
+    images: (v.images ?? []).map((img, i) => ({
+      url: img.url,
+      alt: img.label ?? (i === 0 ? name : `${name}, image ${i + 1}`),
+      width: img.dimensions?.w,
+      height: img.dimensions?.h,
+    })),
+    price: v.price ? toMoney(v.price.value) : undefined,
+    discounted: v.price?.discounted ? toMoney(v.price.discounted.value) : undefined,
+    specs: (specText ?? "")
+      .split("\n")
+      .map((line) => line.replace(/^\s*-\s*/, "").trim())
+      .filter(Boolean),
+  };
+}
+
+/** A localized field ({ "en-US": "Chair" }) in our language, or any language as a fallback. */
+function localized(value: Record<string, string> | undefined, locale: string): string | undefined {
+  if (!value) return undefined;
+  return value[locale] ?? Object.values(value)[0];
+}
+
+function toMoney(m: TypedMoney): Money {
+  return { centAmount: m.centAmount, currencyCode: m.currencyCode, fractionDigits: m.fractionDigits };
 }

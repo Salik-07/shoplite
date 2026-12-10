@@ -1,6 +1,7 @@
 import type { TypedMoney } from "@commercetools/platform-sdk";
 
-type MoneyLike = Pick<TypedMoney, "centAmount" | "currencyCode" | "fractionDigits">;
+/** Just the fields needed to show an amount (plain, serializable). */
+export type Money = Pick<TypedMoney, "centAmount" | "currencyCode" | "fractionDigits">;
 
 /**
  * commercetools stores money as an integer `centAmount` in the currency's
@@ -9,7 +10,7 @@ type MoneyLike = Pick<TypedMoney, "centAmount" | "currencyCode" | "fractionDigit
  *
  * Pure function (no server-only import), so pages and client components can use it.
  */
-export function formatMoney(money: MoneyLike, locale = "en-US"): string {
+export function formatMoney(money: Money, locale = "en-US"): string {
   const value = money.centAmount / 10 ** money.fractionDigits;
   return new Intl.NumberFormat(locale, {
     style: "currency",
