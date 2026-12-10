@@ -8,7 +8,7 @@
 
 **How we work:** Claude writes the code and explains the commercetools concept behind each step; you review and test. Claude ticks the boxes and adds to the progress log.
 
-> **Current focus:** Day 1: `/shop` facets (`search-color`/`search-finish`, step 4), then the product page `/p/[slug]`. Search term `chair`.
+> **Current focus:** Day 1: product page `/p/[slug]` (step 5: page + images, description, price; step 6: variant picker + stock), then deploy and check on Vercel.
 
 ---
 
@@ -199,7 +199,7 @@ Your region, project key, the language/country/currency you picked, and confirma
 ### Afternoon: shop page & product page (~4 h)
 - [x] `/shop`: Product Search `products().search().post()` with `limit`/`offset` pagination → IDs; then ⚙️ Product Projections `where: id in (...)` with `priceCurrency` + `priceCountry` for names, slugs, images, prices (`lib/ct/products.ts`). Grid of 12 + `?page=N` pagination (`components/product-card.tsx`, `components/pagination.tsx`), `next/image` with `remotePatterns` for the sample-data host. Checked in the browser.
 - [x] Search box (full-text on name), category filter, sort by price or name. `fullText` on `name` (`mustMatch: all`); `?category=<slug>` → id via `getCategoryBySlug` (query predicate with input variable `var.slug`) → `exact` on `categoriesSubTree`; sort by `name` (with `language`) or `variants.prices.centAmount` (`mode: min` + a sort filter on USD/US prices). Toolbar = GET form (`components/shop-toolbar.tsx`), sort keys in `lib/sort.ts`. Active category highlighted in the header (`components/nav-links.tsx`, `useSearchParams` in `<Suspense>`, so `/` stays static).
-- [ ] Facets for 1–2 attributes, with counts beside the checkboxes.
+- [x] Facets for 1–2 attributes, with counts beside the checkboxes. `search-color` + `search-finish` (`lenum`, field `variants.attributes.<name>.key`): `distinct` facets counting products, ticked values in `postFilter` (counts stay put) + each facet's `filter` = the other facet's choices. Labels from the Product Types (`lib/ct/product-types.ts`). Checkboxes in `components/facet-filters.tsx`, URL `?color=blue&color=gray`.
 - [ ] `/p/[slug]`: `productProjections().get()` with `where` on the slug in our locale, plus `priceCurrency`/`priceCountry`.
 - [ ] Product page: images, name, description, variant picker from the attributes, selected variant's price, stock from `variant.availability`.
 - [ ] Deploy and check on Vercel.
@@ -324,3 +324,4 @@ Keep the client secret on the server; use the admin-setup client only in scripts
 | 2026-12-09 | `/shop` step 1: `lib/ct/products.ts` `searchProducts({page})`: Product Search → IDs, then Product Projections with price selection (decision #11, replaces the deprecated `productProjectionParameters`) | Probed with the app's client: 117 products, USD prices, images. Guide PDF diagram still shows the old call, update later |
 | 2026-12-09 | `/shop` step 2: product grid, tiles with `next/image`, `?page=N` pagination | Checked in the browser |
 | 2026-12-09 | `/shop` step 3: search box, category filter (slug → id, sub-categories included), sort (relevance / price / name), active category in the header | Query shapes probed first (chair = 10, Furniture = 44, price sort filtered to USD/US). typecheck, lint, build (`/` static, `/shop` ◐), 6/6 tests pass. Reviewed + checked in the browser by the user |
+| 2026-12-10 | `/shop` step 4: Color + Finish facets with counts (`distinct` facets, `postFilter`, per-facet `filter`), labels from Product Types | Reviewed + checked in the browser by the user. Next: product page `/p/[slug]` |

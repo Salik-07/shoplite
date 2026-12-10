@@ -3,14 +3,38 @@ import { cacheLife, cacheTag } from "next/cache";
 import type {
   _SearchQuery,
   ProductProjection,
+  ProductSearchFacetDistinctExpression,
+  ProductSearchFacetResultBucket,
   SearchSorting,
   TypedMoney,
 } from "@commercetools/platform-sdk";
 import { ct } from "@/lib/ct/client";
+import { getAttributeLabels } from "@/lib/ct/product-types";
 import { env } from "@/lib/env";
 import { DEFAULT_SORT, type SortKey } from "@/lib/sort";
 
 export const PAGE_SIZE = 12;
+
+/**
+ * The filters (facets) shown on /shop: URL param → product attribute.
+ * Both are `lenum` attributes from the B2C Lifestyle & Home sample data
+ * (see `pnpm inspect:catalog`). To add one, add a line here.
+ */
+export const FACETS = [
+  { param: "color", attribute: "search-color" },
+  { param: "finish", attribute: "search-finish" },
+] as const;
+
+export type FacetParam = (typeof FACETS)[number]["param"];
+
+/** Selected values per facet, e.g. { color: ["blue", "gray"] }. */
+export type FacetSelection = Partial<Record<FacetParam, string[]>>;
+
+export type Facet = {
+  param: FacetParam;
+  label: string;
+  values: { key: string; label: string; count: number; selected: boolean }[];
+};
 
 type Money = Pick<TypedMoney, "centAmount" | "currencyCode" | "fractionDigits">;
 
@@ -31,6 +55,7 @@ export type ProductSearchResult = {
   total: number;
   page: number;
   pageCount: number;
+  facets: Facet[];
 };
 
 /**
@@ -44,14 +69,24 @@ export type ProductSearchResult = {
  *    products' published data, with price selection (priceCurrency + priceCountry) so
  *    each variant gets the one `price` that applies to our shoppers.
  *
+ * Facets (color, finish), the commercetools "faceted search" pattern:
+ * - `query` = what the shopper searched (text, category).
+ * - `facets` = "of those, how many products have each color / finish?" (the counts).
+ * - `postFilter` = the ticked checkboxes. It narrows the results *after* the counts
+ *   are calculated, so ticking Blue doesn't make the other colors' counts drop to 0:
+ *   you can still pick Blue *or* Gray.
+ * - Each facet's own `filter` applies the *other* facets' choices, so with Blue
+ *   ticked the Finish counts only count blue products.
+ *
  * Cached: the catalog is the same for every visitor, so each combination of
- * (page, text, category, sort) is stored separately; the arguments are the cache key.
+ * (page, text, category, sort, facets) is stored separately; the arguments are the cache key.
  */
 export async function searchProducts({
   page = 1,
   text,
   categoryId,
   sort = DEFAULT_SORT,
+  selected = {},
 }: {
   page?: number;
   /** Full-text search on the product name, e.g. "chair". */
@@ -59,6 +94,8 @@ export async function searchProducts({
   /** Only products in this category or any of its sub-categories. */
   categoryId?: string;
   sort?: SortKey;
+  /** Ticked facet values. Within a facet: any of them (OR). Across facets: all (AND). */
+  selected?: FacetSelection;
 } = {}): Promise<ProductSearchResult> {
   "use cache";
   cacheLife("minutes");
@@ -67,7 +104,7 @@ export async function searchProducts({
   const { CTP_LOCALE, CTP_CURRENCY, CTP_COUNTRY } = env();
   const current = Math.max(1, Math.floor(page));
 
-  // The query: every condition must match, so several are combined with "and".
+  // The query: every condition must match.
   const conditions: _SearchQuery[] = [];
   if (text) {
     // Full-text: the name is split into words, in our language; "all" = every word must be found.
@@ -77,21 +114,42 @@ export async function searchProducts({
     // categoriesSubTree: in this category *or below it* (Furniture also finds Chairs, Beds…).
     conditions.push({ exact: { field: "categoriesSubTree", value: categoryId } });
   }
-  const query = conditions.length > 1 ? { and: conditions } : conditions[0];
 
-  // 1. Search: which products, in which order, how many in total.
-  const { body: search } = await ct()
-    .products()
-    .search()
-    .post({
-      body: {
-        query,
-        sort: toSearchSort(sort, CTP_LOCALE, CTP_CURRENCY, CTP_COUNTRY),
-        limit: PAGE_SIZE,
-        offset: (current - 1) * PAGE_SIZE,
-      },
-    })
-    .execute();
+  // One filter per facet with ticked values: "has any of these keys".
+  const facetFilters = FACETS.flatMap((f) => {
+    const values = selected[f.param] ?? [];
+    return values.length ? [{ param: f.param, query: attributeIn(f.attribute, values) }] : [];
+  });
+
+  const facets: ProductSearchFacetDistinctExpression[] = FACETS.map((f) => ({
+    distinct: {
+      name: f.param,
+      field: `variants.attributes.${f.attribute}.key`,
+      fieldType: "lenum", // attributes aren't standard fields, so say their type
+      level: "products", // count products, not variants
+      limit: 50,
+      filter: allOf(facetFilters.filter((ff) => ff.param !== f.param).map((ff) => ff.query)),
+    },
+  }));
+
+  // 1. Search: which products, in which order, how many in total, and the facet counts.
+  const [{ body: search }, labels] = await Promise.all([
+    ct()
+      .products()
+      .search()
+      .post({
+        body: {
+          query: allOf(conditions),
+          postFilter: allOf(facetFilters.map((ff) => ff.query)),
+          facets,
+          sort: toSearchSort(sort, CTP_LOCALE, CTP_CURRENCY, CTP_COUNTRY),
+          limit: PAGE_SIZE,
+          offset: (current - 1) * PAGE_SIZE,
+        },
+      })
+      .execute(),
+    getAttributeLabels(),
+  ]);
 
   // 2. Load the data for those IDs.
   const ids = search.results.map((r) => r.id);
@@ -102,7 +160,38 @@ export async function searchProducts({
     total: search.total,
     page: current,
     pageCount: Math.max(1, Math.ceil(search.total / PAGE_SIZE)),
+    facets: FACETS.map((f) => {
+      const result = search.facets?.find((r) => r.name === f.param) as ProductSearchFacetResultBucket | undefined;
+      const names = labels[f.attribute];
+      const picked = selected[f.param] ?? [];
+      const counts = new Map((result?.buckets ?? []).map((b) => [b.key, b.count]));
+      // Show every value that has products, plus ticked ones with none (so they can be unticked).
+      const keys = new Set([...counts.keys(), ...picked]);
+      return {
+        param: f.param,
+        label: names?.label.replace(/^Search /, "") ?? f.param, // "Search Color" → "Color"
+        values: [...keys]
+          .map((key) => ({
+            key,
+            label: names?.values[key] ?? key,
+            count: counts.get(key) ?? 0,
+            selected: picked.includes(key),
+          }))
+          // Alphabetical, so values don't jump around when counts change.
+          .sort((a, b) => a.label.localeCompare(b.label)),
+      };
+    }),
   };
+}
+
+/** Product has a variant whose (lenum) attribute key is any of `values`. */
+function attributeIn(attribute: string, values: string[]): _SearchQuery {
+  return { exact: { field: `variants.attributes.${attribute}.key`, fieldType: "lenum", values } };
+}
+
+/** Combine conditions with AND: none → no condition, one → itself. */
+function allOf(conditions: _SearchQuery[]): _SearchQuery | undefined {
+  return conditions.length > 1 ? { and: conditions } : conditions[0];
 }
 
 /**

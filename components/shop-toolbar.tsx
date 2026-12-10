@@ -14,16 +14,17 @@ const fieldClass =
  * It's a plain GET form: without JavaScript the browser submits it as-is.
  * With JavaScript we build the URL ourselves to drop empty/default values, and
  * the sort applies as soon as it changes. A new search always starts at page 1
- * (we never send `page`). The current category rides along in a hidden field.
+ * (we never send `page`). The current category and ticked filters ride along in
+ * hidden fields (`keep`), so searching or re-sorting doesn't lose them.
  */
-export function ShopToolbar({ q, category, sort }: { q: string; category?: string; sort: SortKey }) {
+export function ShopToolbar({ q, sort, keep }: { q: string; sort: SortKey; keep: [name: string, value: string][] }) {
   const router = useRouter();
 
   function go(form: HTMLFormElement) {
     const params = new URLSearchParams();
     for (const [key, value] of new FormData(form)) {
       const v = String(value).trim();
-      if (v && !(key === "sort" && v === DEFAULT_SORT)) params.set(key, v);
+      if (v && !(key === "sort" && v === DEFAULT_SORT)) params.append(key, v); // append: ?color=a&color=b
     }
     const qs = params.toString();
     router.push(qs ? `/shop?${qs}` : "/shop");
@@ -39,7 +40,9 @@ export function ShopToolbar({ q, category, sort }: { q: string; category?: strin
       }}
       className="flex flex-wrap items-center gap-2"
     >
-      {category && <input type="hidden" name="category" value={category} />}
+      {keep.map(([name, value]) => (
+        <input key={`${name}=${value}`} type="hidden" name={name} value={value} />
+      ))}
       <input
         type="search"
         name="q"
