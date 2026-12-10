@@ -3,6 +3,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import type {
   _SearchQuery,
   ProductProjection,
+  ProductVariant,
   ProductSearchFacetDistinctExpression,
   ProductSearchFacetResultBucket,
   SearchSorting,
@@ -265,7 +266,35 @@ function toCard(p: ProductProjection, locale: string): ProductCard {
   };
 }
 
-/** Everything the product page shows (step 5: the master variant only). */
+/**
+ * The attributes shoppers choose between on the product page, in display order.
+ * Only those that actually differ between a product's variants are shown
+ * (most sample products vary by color; a few by size or type).
+ */
+const VARIANT_OPTIONS = [
+  { attribute: "color-label", label: "Color" },
+  { attribute: "size", label: "Size" },
+  { attribute: "type", label: "Type" },
+];
+
+export type ProductImage = { url: string; alt: string };
+
+/** One variant (one SKU): its own images, price, stock and option values. */
+export type ProductVariantDetail = {
+  id: number;
+  sku?: string;
+  images: ProductImage[];
+  price?: Money;
+  discounted?: Money;
+  /** From the variant's inventory. Missing = commercetools doesn't track stock for it. */
+  stock?: { inStock: boolean; quantity?: number };
+  /** Option attribute → display value, e.g. { "color-label": "Sea Green", size: "Queen" }. */
+  options: Record<string, string>;
+  /** Hex color for the swatch (`color-code` attribute), if any. */
+  colorCode?: string;
+};
+
+/** Everything the product page shows. */
 export type ProductDetail = {
   id: string;
   name: string;
@@ -274,11 +303,12 @@ export type ProductDetail = {
   /** SEO fields the merchant can fill in; empty in the sample data, so we fall back. */
   metaTitle?: string;
   metaDescription?: string;
-  images: { url: string; alt: string; width?: number; height?: number }[];
-  price?: Money;
-  discounted?: Money;
   /** Bullet points from the `productspec` attribute ("- Includes 1 chair"). */
   specs: string[];
+  /** What the shopper picks, e.g. [{ attribute: "size", label: "Size" }]; empty for single-variant products. */
+  options: { attribute: string; label: string }[];
+  /** All variants, the master variant first. */
+  variants: ProductVariantDetail[];
 };
 
 /**
@@ -290,7 +320,10 @@ export type ProductDetail = {
  * As on /shop: `staged: false` = published data only, and price selection
  * (priceCurrency + priceCountry) picks each variant's one applicable `price`.
  *
- * Cached for minutes (prices and, later, stock change more often than categories).
+ * A product has a master variant plus `variants`. Each variant is one SKU with its
+ * own attributes, images, prices and stock (`availability`, from Inventory).
+ *
+ * Cached for minutes (prices and stock change more often than categories).
  */
 export async function getProductBySlug(slug: string): Promise<ProductDetail | null> {
   "use cache";
@@ -316,11 +349,41 @@ export async function getProductBySlug(slug: string): Promise<ProductDetail | nu
   const p = body.results[0];
   if (!p) return null;
 
-  const v = p.masterVariant;
   const name = localized(p.name, CTP_LOCALE) ?? p.key ?? p.id;
-  // Attributes are a list of { name, value }; a localized-text value is { "en-US": "..." }.
-  const spec = v.attributes?.find((a) => a.name === "productspec")?.value;
-  const specText = typeof spec === "object" && spec ? localized(spec, CTP_LOCALE) : undefined;
+  const all = [p.masterVariant, ...p.variants];
+  const attr = (v: ProductVariant, attribute: string) => v.attributes?.find((a) => a.name === attribute)?.value;
+
+  // Offer only the options whose value differs between variants.
+  const options = VARIANT_OPTIONS.filter(
+    (o) => new Set(all.map((v) => attributeText(attr(v, o.attribute), CTP_LOCALE))).size > 1,
+  );
+
+  const imagesOf = (v: ProductVariant): ProductImage[] =>
+    (v.images ?? []).map((img, i) => ({ url: img.url, alt: img.label ?? (i === 0 ? name : `${name}, image ${i + 1}`) }));
+  const masterImages = imagesOf(p.masterVariant);
+
+  const variants = all.map((v): ProductVariantDetail => {
+    const images = imagesOf(v);
+    return {
+      id: v.id,
+      sku: v.sku,
+      images: images.length ? images : masterImages, // a variant without images shows the master's
+      price: v.price ? toMoney(v.price.value) : undefined,
+      discounted: v.price?.discounted ? toMoney(v.price.discounted.value) : undefined,
+      stock: v.availability
+        ? { inStock: v.availability.isOnStock ?? false, quantity: v.availability.availableQuantity }
+        : undefined,
+      options: Object.fromEntries(
+        options.flatMap((o) => {
+          const text = attributeText(attr(v, o.attribute), CTP_LOCALE);
+          return text ? [[o.attribute, text]] : [];
+        }),
+      ),
+      colorCode: typeof attr(v, "color-code") === "string" ? attr(v, "color-code") : undefined,
+    };
+  });
+
+  const specText = attributeText(attr(p.masterVariant, "productspec"), CTP_LOCALE);
 
   return {
     id: p.id,
@@ -329,19 +392,33 @@ export async function getProductBySlug(slug: string): Promise<ProductDetail | nu
     description: localized(p.description, CTP_LOCALE),
     metaTitle: localized(p.metaTitle, CTP_LOCALE),
     metaDescription: localized(p.metaDescription, CTP_LOCALE),
-    images: (v.images ?? []).map((img, i) => ({
-      url: img.url,
-      alt: img.label ?? (i === 0 ? name : `${name}, image ${i + 1}`),
-      width: img.dimensions?.w,
-      height: img.dimensions?.h,
-    })),
-    price: v.price ? toMoney(v.price.value) : undefined,
-    discounted: v.price?.discounted ? toMoney(v.price.discounted.value) : undefined,
     specs: (specText ?? "")
       .split("\n")
       .map((line) => line.replace(/^\s*-\s*/, "").trim())
       .filter(Boolean),
+    options,
+    variants,
   };
+}
+
+/**
+ * An attribute value as display text. Attribute values come in several shapes,
+ * depending on the attribute type defined on the Product Type:
+ * text "Tan" · localized text { "en-US": "Tan" } · enum { key, label } · set [ ... ].
+ */
+function attributeText(value: unknown, locale: string): string | undefined {
+  if (value == null) return undefined;
+  if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") return String(value);
+  if (Array.isArray(value)) {
+    const parts = value.map((v) => attributeText(v, locale)).filter(Boolean);
+    return parts.length ? parts.join(", ") : undefined;
+  }
+  if (typeof value === "object") {
+    const obj = value as Record<string, unknown>;
+    if ("key" in obj && "label" in obj) return attributeText(obj.label, locale) ?? String(obj.key); // (l)enum
+    return localized(obj as Record<string, string>, locale);
+  }
+  return undefined;
 }
 
 /** A localized field ({ "en-US": "Chair" }) in our language, or any language as a fallback. */
