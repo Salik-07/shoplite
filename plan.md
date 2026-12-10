@@ -8,7 +8,7 @@
 
 **How we work:** Claude writes the code and explains the commercetools concept behind each step; you review and test. Claude ticks the boxes and adds to the progress log.
 
-> **Current focus:** Day 1: product page `/p/[slug]` (step 5: page + images, description, price; step 6: variant picker + stock), then deploy and check on Vercel.
+> **Current focus:** Day 1 done ✅. Fix the guide PDF's search diagram (deprecated `productProjectionParameters`), then Day 2: cart, discounts, accounts.
 
 ---
 
@@ -202,7 +202,7 @@ Your region, project key, the language/country/currency you picked, and confirma
 - [x] Facets for 1–2 attributes, with counts beside the checkboxes. `search-color` + `search-finish` (`lenum`, field `variants.attributes.<name>.key`): `distinct` facets counting products, ticked values in `postFilter` (counts stay put) + each facet's `filter` = the other facet's choices. Labels from the Product Types (`lib/ct/product-types.ts`). Checkboxes in `components/facet-filters.tsx`, URL `?color=blue&color=gray`.
 - [x] `/p/[slug]`: `productProjections().get()` with `where` on the slug in our locale, plus `priceCurrency`/`priceCountry`. `getProductBySlug` (`slug(en-US = :slug)` + `var.slug`, cached minutes); page shows images, name, price (incl. the sample Product Discount), description, `productspec` details; 404 for unknown slugs. `generateStaticParams` prerenders the first 12 products, the rest render on first visit then stay cached. Shared `components/price.tsx`.
 - [x] Product page: images, name, description, variant picker from the attributes, selected variant's price, stock from `variant.availability`. All variants loaded at once; picker = attributes that differ between variants (`color-label` with `color-code` swatches, `size`, `type`); switching is client-side (`components/product-view.tsx`): images, price, SKU, stock. Stock: no `availability` = not tracked (shown as nothing), `isOnStock: false` = Out of stock, ≤ 5 = Only N left. Clickable thumbnails.
-- [ ] Deploy and check on Vercel.
+- [x] Deploy and check on Vercel. `d62beea` live on https://shoplite-five.vercel.app (auto-deploy from `main`), using the Vercel env vars. Checked: home + menu; `/shop` 117 · `chair` 10 · Furniture 44 · Blue 7 · price sort; `/p/charcoal-chair` $84.15 ~~$99.00~~ In stock; bedsheet picker + SKU; red-modern-painting Out of stock; unknown slug → 404 + `noindex`; image optimizer serves WebP (8 KB instead of the multi-MB original).
 
 **Concepts:** Product Types, Products & variants, staged vs current, price selection, Categories, Product Search, inventory.
 
@@ -327,3 +327,4 @@ Keep the client secret on the server; use the admin-setup client only in scripts
 | 2026-12-10 | `/shop` step 4: Color + Finish facets with counts (`distinct` facets, `postFilter`, per-facet `filter`), labels from Product Types | Reviewed + checked in the browser by the user. Next: product page `/p/[slug]` |
 | 2026-12-10 | Step 5: product page `/p/[slug]` (slug lookup, images, price incl. sample Product Discount, description, `productspec` details, 404), 12 pages prerendered via `generateStaticParams` | Reviewed + checked in the browser by the user. Next: variant picker + stock (step 6) |
 | 2026-12-10 | Step 6: variant picker (attributes that differ: color with swatches, size, type), per-variant images/price/SKU, stock from `availability`, clickable thumbnails | Reviewed + checked in the browser by the user. Next: deploy and check Day 1 on Vercel |
+| 2026-12-10 | Step 7: Day 1 live on Vercel (`d62beea`), checked page by page (counts, discount price, picker, stock, 404, WebP images) | Checked on Vercel by the user. **Day 1 done.** Next: fix the guide PDF's search diagram, then Day 2 |
