@@ -8,7 +8,7 @@
 
 **How we work:** Claude writes the code and explains the commercetools concept behind each step; you review and test. Claude ticks the boxes and adds to the progress log.
 
-> **Current focus:** Day 1 done ✅. Fix the guide PDF's search diagram (deprecated `productProjectionParameters`), then Day 2: cart, discounts, accounts.
+> **Current focus:** Day 1 done ✅ (guide PDF updated). Next: Day 2: cart, discounts, accounts.
 
 ---
 
@@ -328,3 +328,4 @@ Keep the client secret on the server; use the admin-setup client only in scripts
 | 2026-12-10 | Step 5: product page `/p/[slug]` (slug lookup, images, price incl. sample Product Discount, description, `productspec` details, 404), 12 pages prerendered via `generateStaticParams` | Reviewed + checked in the browser by the user. Next: variant picker + stock (step 6) |
 | 2026-12-10 | Step 6: variant picker (attributes that differ: color with swatches, size, type), per-variant images/price/SKU, stock from `availability`, clickable thumbnails | Reviewed + checked in the browser by the user. Next: deploy and check Day 1 on Vercel |
 | 2026-12-10 | Step 7: Day 1 live on Vercel (`d62beea`), checked page by page (counts, discount price, picker, stock, 404, WebP images) | Checked on Vercel by the user. **Day 1 done.** Next: fix the guide PDF's search diagram, then Day 2 |
+| 2026-12-10 | Guide PDF v2: §7 / Figure 6 now shows the two-step search (Product Search → IDs, then Product Projections), Figure 9 the client-side variant picker; end-to-end footnote and roadmap updated | Reviewed by the user. Next: Day 2 (cart, discounts, accounts) |

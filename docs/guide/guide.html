@@ -111,7 +111,7 @@
       <div><b>18</b>Roadmap, glossary &amp; gotchas</div>
     </div>
   </div>
-  <div class="meta"><span>Muhammad Salik · Prepared with Claude</span><span>December 7, 2026 · v1 (planning stage)</span></div>
+  <div class="meta"><span>Muhammad Salik · Prepared with Claude</span><span>December 10, 2026 · v2 (Day 1 built)</span></div>
 </section>
 
 <!-- ============================== 1 BIG PICTURE ============================== -->
@@ -300,9 +300,9 @@
 <section>
   <div class="kicker">7 · Flow</div>
   <h2>Browse &amp; search</h2>
-  <p class="lede">The shop page is one Product Search request. The URL holds the state (<code>/shop?q=chair&amp;category=…&amp;color=…&amp;page=2</code>), so results are shareable and the back button works.</p>
+  <p class="lede">The shop page is two requests: <b>Product Search</b> finds the matching product IDs (plus the total and the facet counts), then <b>Product Projections</b> loads those products with price selection. The URL holds the state (<code>/shop?q=chair&amp;category=furniture&amp;color=blue&amp;page=2</code>), so results are shareable and the back button works.</p>
   <div class="fig" data-fig="seqBrowse"></div>
-  <div class="cap"><b>Figure 6.</b> Loading <code>/shop</code>. One request returns the products (with prices) and the facet counts for the filters.</div>
+  <div class="cap"><b>Figure 6.</b> Loading <code>/shop</code>. ① Product Search answers "which products, in which order, how many, and the facet counts", IDs only. ② Product Projections loads those IDs with price selection. Ticked filters go in <code>postFilter</code>, which narrows the results <i>after</i> the counts are taken, so the other values keep their counts. (Product Search's <code>productProjectionParameters</code>, which did both in one call, was deprecated in December 2025.)</div>
 
   <h3>Price selection: why we always send currency and country</h3>
   <div class="fig" data-fig="pricesel"></div>
@@ -317,7 +317,7 @@
   <div class="fig" data-fig="product"></div>
   <div class="cap"><b>Figure 8.</b> Product anatomy (example values). The variant picker is built from the attributes that differ between variants; the shopper's choice decides the SKU, the price and the stock shown.</div>
   <div class="fig" data-fig="seqProduct"></div>
-  <div class="cap"><b>Figure 9.</b> Loading a product page. The selected variant lives in the URL (<code>?sku=…</code>), so the page stays a Server Component.</div>
+  <div class="cap"><b>Figure 9.</b> Loading a product page. The server sends every variant once; picking a color or size is state in a small Client Component (<code>ProductView</code>), so it's instant with no extra request. Popular products are prebuilt (<code>generateStaticParams</code>); the rest are rendered on their first visit, then cached.</div>
 </section>
 
 <!-- ============================== 9 CART ============================== -->
@@ -461,7 +461,7 @@
   <div class="lanes">
     <div class="h"></div><div class="h">Shopper</div><div class="h">ShopLite (Next.js)</div><div class="h">commercetools</div><div class="h">You (Merchant Center)</div>
 
-    <div class="n">1</div><div class="c on sh">Searches "chair"*, filters by a color*, opens a product, picks a variant</div><div class="c on app">Shop page → Product Search; product page → Product Projections</div><div class="c on">Product Search, price selection, availability</div><div class="c"></div>
+    <div class="n">1</div><div class="c on sh">Searches "chair"*, filters by Color*, opens a product, picks a variant</div><div class="c on app">Shop page → Product Search; product page → Product Projections</div><div class="c on">Product Search, price selection, availability</div><div class="c"></div>
 
     <div class="n">2</div><div class="c on sh">Adds 2 items as a guest, enters WINTER10</div><div class="c on app">Creates cart, saves cart ID in cookie, sends addLineItem / addDiscountCode</div><div class="c on">Carts, Cart Discount + Discount Code, <b>API Extension</b> called</div><div class="c on mc">(created WINTER10 earlier)</div>
 
@@ -477,7 +477,7 @@
 
     <div class="n">8</div><div class="c on sh">Sees "Shipped" in My orders</div><div class="c on app">Reads the order again</div><div class="c on">orderState Confirmed, shipmentState Shipped</div><div class="c on mc">Sets Confirmed + Shipped</div>
   </div>
-  <p class="cap" style="margin-top:6pt">* The exact search word and filter are picked on Day 1, after looking at the sample data.</p>
+  <p class="cap" style="margin-top:6pt">* Picked on Day 1 from the sample data: search word "chair", filters Color (<code>search-color</code>) and Finish (<code>search-finish</code>).</p>
   <h3>The whole journey as one picture</h3>
   <div class="fig" data-fig="journey"></div>
   <div class="cap"><b>Figure 23.</b> Each step and the commercetools component behind it.</div>
@@ -487,11 +487,11 @@
 <section>
   <div class="kicker">18 · Plan</div>
   <h2>Roadmap, glossary &amp; gotchas</h2>
-  <p class="lede">Where the build stands today (December 7, 2026). The live tracker is <code>plan.md</code> in the repo.</p>
+  <p class="lede">Where the build stands today (December 10, 2026). The live tracker is <code>plan.md</code> in the repo.</p>
   <div class="tl">
-    <div class="day"><h4>Day 0 · Setup</h4><span class="st part">In progress</span><ul><li>✓ Tools, GitHub, Vercel</li><li>✓ Postman</li><li>… commercetools trial (choosing the email)</li><li>… API clients, .env.local values</li><li>– ngrok, Google Cloud: not needed</li></ul></div>
-    <div class="day"><h4>Day 1 · Catalog</h4><span class="st part">Skeleton live</span><ul><li>✓ App, libraries, layout</li><li>✓ Deployed to Vercel</li><li>✓ money.ts + tests</li><li>Category menu</li><li>Shop page, search, facets</li><li>Product page</li></ul></div>
-    <div class="day"><h4>Day 2 · Cart &amp; accounts</h4><span class="st wait">Waiting</span><ul><li>Cart + 409 retry</li><li>WINTER10, Product Discount</li><li>Sign up / sign in + merge</li><li>Account page</li></ul></div>
+    <div class="day"><h4>Day 0 · Setup</h4><span class="st done">Done</span><ul><li>✓ Tools, GitHub, Vercel</li><li>✓ Postman</li><li>✓ commercetools trial + project (sample data)</li><li>✓ API clients, .env.local, Vercel env</li><li>✓ Product Search + Messages on</li><li>– ngrok, Google Cloud: not needed</li></ul></div>
+    <div class="day"><h4>Day 1 · Catalog</h4><span class="st done">Done</span><ul><li>✓ App, layout, money.ts + tests</li><li>✓ Category menu</li><li>✓ Shop page: search, category, sort</li><li>✓ Color + Finish facets</li><li>✓ Product page: variants, stock</li><li>✓ Live on Vercel</li></ul></div>
+    <div class="day"><h4>Day 2 · Cart &amp; accounts</h4><span class="st part">Next</span><ul><li>Cart + 409 retry</li><li>WINTER10, Product Discount</li><li>Sign up / sign in + merge</li><li>Account page</li></ul></div>
     <div class="day"><h4>Day 3 · Checkout &amp; integration</h4><span class="st wait">Waiting</span><ul><li>Checkout, mock payment, order</li><li>My orders</li><li>API Extension (max 10)</li><li>/admin/events (Messages)</li><li>Merchant Center admin run</li></ul></div>
   </div>
 
@@ -828,15 +828,17 @@ F.seqBrowse = () => seq({
     { id: 's', label: 'Shopper', k: 'browser' },
     { id: 'p', label: '/shop page', sub: 'Server Component', k: 'next' },
     { id: 'l', label: 'lib/ct/products', k: 'next' },
-    { id: 'c', label: 'commercetools', sub: 'Product Search', k: 'ct' },
+    { id: 'c', label: 'commercetools', sub: 'Search + Projections', k: 'ct' },
   ],
   steps: [
-    { from: 's', to: 'p', label: 'GET /shop?q=chair&category=…&color=…' },
-    { note: 'header + layout come from the cached shell; results stream in (Suspense)', over: ['p'] },
-    { from: 'p', to: 'l', label: 'searchProducts({ text, category, filters, sort, page })' },
-    { from: 'l', to: 'c', label: 'POST /products/search  { query, facets,\nproductProjectionParameters: { priceCurrency, priceCountry }, limit: 24, offset }', c: '#3b5bdb' },
-    { from: 'c', to: 'l', label: '{ total, results: [ { productProjection } ], facets: [ color: { Oak: 12, … } ] }', ret: true },
-    { from: 'l', to: 'p', label: 'cards (name, image, selected price) + facet counts', ret: true },
+    { from: 's', to: 'p', label: 'GET /shop?q=chair&category=furniture&color=blue' },
+    { note: 'page frame comes from the static shell; results stream in (Suspense)', over: ['p'] },
+    { from: 'p', to: 'l', label: 'searchProducts({ text, categoryId, selected, sort, page })' },
+    { from: 'l', to: 'c', label: '① POST /products/search\n{ query, postFilter, facets, sort, limit: 12, offset }', c: '#3b5bdb' },
+    { from: 'c', to: 'l', label: '{ total, results: [ { id } ], facets: [ color: { blue: 7, … } ] }', ret: true },
+    { from: 'l', to: 'c', label: '② GET /product-projections?where=id in (…)\n&priceCurrency=USD&priceCountry=US', c: '#3b5bdb', mono: true },
+    { from: 'c', to: 'l', label: 'the products, each with its selected price', ret: true },
+    { from: 'l', to: 'p', label: 'cards in search order + facet counts (labels from Product Types)', ret: true },
     { from: 'p', to: 's', label: 'HTML: product grid, filters with counts, pagination', ret: true },
   ],
 });
@@ -878,15 +880,18 @@ F.product = () => svg(670, 230, [
 F.seqProduct = () => seq({
   actors: [
     { id: 's', label: 'Shopper', k: 'browser' },
+    { id: 'v', label: 'ProductView', sub: 'Client Component', k: 'browser' },
     { id: 'p', label: '/p/[slug] page', sub: 'Server Component', k: 'next' },
     { id: 'c', label: 'commercetools', sub: 'Product Projections', k: 'ct' },
   ],
   steps: [
-    { from: 's', to: 'p', label: 'GET /p/oak-chair?sku=OC-BLK' },
-    { from: 'p', to: 'c', label: 'GET /product-projections?where=slug(en-US="oak-chair")\n&priceCurrency=USD&priceCountry=US', c: '#3b5bdb', mono: true },
-    { from: 'c', to: 'p', label: 'the current (published) projection: all variants, prices, availability', ret: true },
-    { from: 'p', to: 'p', label: 'pick variant by ?sku (or master)\nbuild picker from attributes' },
-    { from: 'p', to: 's', label: 'HTML with price, stock and "Add to cart"', ret: true },
+    { from: 's', to: 'p', label: 'GET /p/oak-chair' },
+    { from: 'p', to: 'c', label: 'GET /product-projections?where=slug(en-US = :slug)\n&var.slug=oak-chair&priceCurrency=USD&priceCountry=US', c: '#3b5bdb', mono: true },
+    { from: 'c', to: 'p', label: 'published projection: all variants, prices, availability', ret: true },
+    { from: 'p', to: 'p', label: 'options = attributes that differ\nbetween variants (color, size…)' },
+    { from: 'p', to: 's', label: 'HTML (master variant) + all variants for ProductView', ret: true },
+    { from: 's', to: 'v', label: 'clicks "Black"' },
+    { from: 'v', to: 'v', label: 'show that variant: images, price,\nSKU, stock (no request)' },
   ],
 });
 
